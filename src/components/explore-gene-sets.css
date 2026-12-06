@@ -1,0 +1,273 @@
+.ppbrowser-set-panel {
+  flex: 0 0 auto;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.ppbrowser-set-panel > h3,
+.ppbrowser-set-editor h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ppbrowser-set-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 8px;
+}
+
+.ppbrowser-set-toolbar .ppbrowser-set-select[data-slot="select-trigger"] {
+  width: 100%;
+}
+
+.ppbrowser-set-select[data-slot="select-trigger"],
+.ppbrowser-set-new[data-slot="button"] {
+  min-width: 0;
+  height: 34px;
+  padding-inline: 8px;
+  border-color: var(--input);
+  background: var(--card);
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.ppbrowser-set-select [data-slot="select-value"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ppbrowser-set-select[data-placeholder] {
+  color: var(--muted-foreground);
+}
+
+.ppbrowser-set-new[data-slot="button"] {
+  gap: 5px;
+  color: var(--primary);
+}
+
+.ppbrowser-set-new[data-slot="button"] > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ppbrowser-set-new[data-slot="button"]:is(:hover, [aria-expanded="true"]) {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.ppbrowser-set-current {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.ppbrowser-set-current-name {
+  display: grid;
+  grid-template-columns: 2.3em minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.ppbrowser-set-current-name [data-slot="input"] {
+  height: 30px;
+  padding-inline: 7px;
+  font-size: 12px;
+}
+
+.ppbrowser-set-members {
+  display: grid;
+  max-height: 144px;
+  margin: 0;
+  overflow: auto;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+
+.ppbrowser-set-members:empty {
+  display: none;
+}
+
+.ppbrowser-set-members > li {
+  display: flex;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding-inline-start: 4px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.ppbrowser-set-members > li:is(:hover, :focus-within) {
+  background: var(--secondary);
+}
+
+.ppbrowser-set-members > li > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppbrowser-set-members button {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.ppbrowser-set-member-empty,
+.ppbrowser-set-pages {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.ppbrowser-set-pages {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ppbrowser-set-pages > span {
+  margin-inline-end: auto;
+}
+
+.ppbrowser-set-method {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.ppbrowser-set-method .ppbrowser-set-select[data-slot="select-trigger"] {
+  height: 30px;
+}
+
+.ppbrowser-set-editor {
+  z-index: 55;
+  width: min(368px, calc(100vw - 24px));
+  max-height: var(--radix-popover-content-available-height, calc(100dvh - 24px));
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-panel);
+}
+
+.ppbrowser-set-editor-header,
+.ppbrowser-set-content-heading,
+.ppbrowser-set-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ppbrowser-set-editor-header {
+  padding: 8px 11px 8px 15px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ppbrowser-set-editor h3 {
+  font-size: 14px;
+}
+
+.ppbrowser-set-editor-header > button {
+  color: var(--muted-foreground);
+}
+
+.ppbrowser-set-editor-body {
+  display: grid;
+  gap: 8px;
+  padding: 14px 15px;
+}
+
+.ppbrowser-set-name {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ppbrowser-set-editor label {
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ppbrowser-set-editor :is(input, textarea) {
+  width: 100%;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.ppbrowser-set-editor textarea {
+  min-height: 98px;
+  resize: vertical;
+  padding: 9px 10px;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+}
+
+.ppbrowser-set-editor textarea::placeholder {
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+}
+
+.ppbrowser-set-editor textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.ppbrowser-set-content-heading > p,
+.ppbrowser-set-error {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ppbrowser-set-error {
+  color: var(--destructive);
+}
+
+.ppbrowser-set-import {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 2px;
+}
+
+.ppbrowser-set-import > button[data-slot="button"] {
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.ppbrowser-set-editor-actions {
+  justify-content: flex-end;
+  padding: 9px 15px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--popover) 80%, var(--secondary));
+}

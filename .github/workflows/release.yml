@@ -1,0 +1,105 @@
+name: Desktop release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and publish (for example v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Validate release version
+    runs-on: ubuntu-22.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check tag and application versions
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: node .github/scripts/check-release-version.mjs
+      - name: Pin the source commit for every platform
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build all platforms
+    needs: prepare
+    uses: ./.github/workflows/desktop.yml
+    with:
+      ref: ${{ needs.prepare.outputs.commit }}
+
+  publish:
+    name: Publish complete release
+    needs: [prepare, build]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ppbrowser-*
+          path: ${{ runner.temp }}/ppbrowser-packages
+      - name: Collect all four installers and SHA-256 checksums
+        env:
+          RELEASE_PACKAGES: ${{ runner.temp }}/ppbrowser-packages
+          RELEASE_ASSETS: ${{ runner.temp }}/ppbrowser-release
+        run: node .github/scripts/prepare-release-assets.mjs
+      - name: Upload installers and publish
+        shell: bash
+        env:
+          RELEASE_ASSETS: ${{ runner.temp }}/ppbrowser-release
+        run: |
+          set -euo pipefail
+          prerelease_args=()
+          if [[ "$RELEASE_PRERELEASE" == 'true' ]]; then
+            prerelease_args+=(--prerelease)
+          fi
+
+          if release_draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft'); then
+            if [[ "$release_draft" != 'true' ]]; then
+              echo 'This version is already published. Use a new version tag.' >&2
+              exit 1
+            fi
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --draft \
+              --title "ppBrowser $RELEASE_TAG" --generate-notes "${prerelease_args[@]}"
+          fi
+
+          gh release upload "$RELEASE_TAG" "$RELEASE_ASSETS"/* --clobber
+          gh release edit "$RELEASE_TAG" --draft=false

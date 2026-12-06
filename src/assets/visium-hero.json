@@ -1,0 +1,47 @@
+{
+  "count": 2688,
+  "clusters": [
+    "皮层",
+    "纤维束",
+    "海马",
+    "下丘脑",
+    "侧脑室",
+    "锥体细胞层",
+    "锥体层与齿状回",
+    "纹状体",
+    "丘脑"
+  ],
+  "regionLabels": [
+    "Cortex",
+    "Fiber_tract",
+    "Hippocampus",
+    "Hypothalamus",
+    "Lateral_ventricle",
+    "Pyramidal_layer",
+    "Pyramidal_layer_dentate_gyrus",
+    "Striatum",
+    "Thalamus"
+  ],
+  "regionGrouping": {
+    "Cortex_1": "Cortex",
+    "Cortex_2": "Cortex",
+    "Cortex_3": "Cortex",
+    "Cortex_4": "Cortex",
+    "Cortex_5": "Cortex",
+    "Fiber_tract": "Fiber_tract",
+    "Hippocampus": "Hippocampus",
+    "Hypothalamus_1": "Hypothalamus",
+    "Hypothalamus_2": "Hypothalamus",
+    "Lateral_ventricle": "Lateral_ventricle",
+    "Pyramidal_layer": "Pyramidal_layer",
+    "Pyramidal_layer_dentate_gyrus": "Pyramidal_layer_dentate_gyrus",
+    "Striatum": "Striatum",
+    "Thalamus_1": "Thalamus",
+    "Thalamus_2": "Thalamus"
+  },
+  "source": "https://exampledata.scverse.org/squidpy/visium_hne_adata.h5ad",
+  "sourcePage": "https://www.10xgenomics.com/datasets/mouse-brain-section-coronal-1-standard-1-1-0",
+  "attribution": "10x Genomics, Mouse Brain Section (Coronal); processed by Squidpy.",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "method": "3D UMAP from the Squidpy example's 50 expression PCs, n_neighbors=15, min_dist=0.16, seed=1758. Numbered subdivisions of identical author-supplied anatomical labels were grouped."
+}

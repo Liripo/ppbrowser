@@ -1,0 +1,151 @@
+.explore-annotation-anchor {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 14px;
+  inset-inline-start: 14px;
+  max-inline-size: min(240px, calc(100% - 28px));
+}
+
+.explore-annotation-anchor > button {
+  max-inline-size: 100%;
+  background: var(--popover);
+}
+
+.explore-annotation-draft-name {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+}
+
+.explore-annotation-card,
+.explore-annotation-dialog {
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--popover);
+  color: var(--foreground);
+  box-shadow: var(--shadow-panel);
+}
+
+.explore-annotation-card {
+  z-index: 55;
+  max-height: var(--radix-popover-content-available-height, calc(100dvh - 24px));
+  overflow: auto;
+}
+
+.explore-annotation-top,
+.explore-annotation-draft,
+.explore-annotation-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.explore-annotation-top,
+.explore-annotation-draft {
+  justify-content: space-between;
+}
+
+.explore-annotation-top h2,
+.explore-annotation-dialog h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.explore-annotation-count,
+.explore-annotation-draft,
+.explore-annotation-dialog p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.explore-annotation-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.explore-annotation-form label {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.explore-annotation-name-field {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.explore-annotation-name-field:has(> button) > input {
+  padding-inline-end: 36px;
+}
+
+.explore-annotation-name-field > button {
+  position: absolute;
+  inset-inline-end: 5px;
+  inset-block: 0;
+  margin-block: auto;
+  color: var(--muted-foreground);
+}
+
+.explore-annotation-name-menu {
+  z-index: 57;
+  max-height: min(220px, var(--radix-dropdown-menu-content-available-height, 220px));
+  overflow-y: auto;
+  max-width: min(300px, calc(100vw - 24px));
+  overflow-wrap: anywhere;
+}
+
+.explore-annotation-option-label {
+  padding: 6px 8px 2px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.explore-annotation-form > button {
+  justify-self: end;
+}
+
+.explore-annotation-save {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.explore-annotation-buttons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.explore-annotation-error,
+.explore-annotation-dialog .explore-annotation-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 13px;
+}
+
+.explore-annotation-overlay {
+  position: fixed;
+  z-index: 65;
+  inset: 0;
+  background: #07101d55;
+}
+
+.explore-annotation-dialog {
+  position: fixed;
+  z-index: 66;
+  top: 50%;
+  left: 50%;
+  width: min(440px, calc(100vw - 24px));
+  transform: translate(-50%, -50%);
+}
+
+.explore-annotation-dialog .explore-annotation-buttons {
+  margin-top: 16px;
+}

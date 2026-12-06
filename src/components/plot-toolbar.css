@@ -1,0 +1,43 @@
+.plot-toolbar {
+  --plot-tool-active: color-mix(in srgb, var(--primary) 15%, var(--card));
+  --plot-tool-active-border: color-mix(in srgb, var(--primary) 32%, var(--border));
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--secondary);
+}
+
+.plot-tool-group { display: flex; align-items: center; gap: 2px; }
+.plot-tool-divider { width: 1px; height: 18px; background: var(--input); }
+
+.plot-toolbar .plot-tool {
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--secondary-foreground);
+}
+.plot-tool > svg { width: 16px; height: 16px; }
+.plot-toolbar .plot-tool:hover:not(:disabled) { background: var(--card); color: var(--foreground); }
+.plot-toolbar .plot-tool[aria-pressed="true"]:not(:disabled) {
+  background: var(--plot-tool-active);
+  border-color: var(--plot-tool-active-border);
+  color: var(--primary);
+}
+
+@media (forced-colors: active) {
+  .plot-toolbar .plot-tool[aria-pressed="true"]:not(:disabled) {
+    border-color: Highlight;
+    color: Highlight;
+  }
+}
+
+.plot-toolbar:focus-visible,
+.plot-toolbar .plot-tool:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 1px;
+}

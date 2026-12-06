@@ -1,0 +1,116 @@
+.ppbrowser-gene-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.ppbrowser-gene-picker [data-slot="input"] {
+  height: 36px;
+  padding-inline: 33px 34px;
+  border-color: var(--input);
+  background: var(--card);
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.ppbrowser-gene-picker-search,
+.ppbrowser-gene-picker-toggle {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted-foreground);
+}
+
+.ppbrowser-gene-picker-search {
+  inset-inline-start: 11px;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+
+.ppbrowser-gene-picker-toggle {
+  inset-inline-end: 4px;
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 5px;
+}
+
+.ppbrowser-gene-picker-toggle:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.ppbrowser-gene-picker-toggle > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ppbrowser-gene-popup {
+  z-index: 55;
+  width: min(max(var(--radix-popover-trigger-width, 185px), 185px), calc(100vw - 24px));
+  overflow: hidden;
+  padding: 4px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-panel);
+}
+
+.ppbrowser-gene-options {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ppbrowser-gene-options-space {
+  position: relative;
+}
+
+.ppbrowser-gene-option {
+  position: absolute;
+  inset-inline: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding-inline: 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.ppbrowser-gene-option:hover {
+  background: var(--secondary);
+}
+
+.ppbrowser-gene-option[data-active="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.ppbrowser-gene-option > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppbrowser-gene-option > svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--primary);
+}
+
+.ppbrowser-gene-results {
+  padding: 6px 11px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

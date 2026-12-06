@@ -1,0 +1,12 @@
+target/
+.tools/
+mygo-scatter-demo/bin/
+mygo-scatter-demo/.cache/
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+src-tauri/gen/
+__pycache__/
+*.pyc

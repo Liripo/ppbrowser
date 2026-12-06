@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light;
+  --plot-background: #ffffff;
+  --plot-hover: #1e3b55;
+  --plot-lasso: #577eaa;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #12171f;
+  --foreground: #eef3fa;
+  --card: #1b2532;
+  --popover: #222e3d;
+  --primary: #afd0fa;
+  --primary-foreground: #182333;
+  --muted: #1a222e;
+  --muted-foreground: #aab9ca;
+  --secondary: #293749;
+  --secondary-foreground: #e1eaf5;
+  --accent: #32465e;
+  --accent-foreground: #eff5fd;
+  --destructive: #efaba3;
+  --border: #364558;
+  --input: #4b5b70;
+  --ring: #9fbff2;
+  --signal: #bcdaff;
+  --ink-surface: #121d29;
+  --ink-raised: #29384b;
+  --ink-foreground: #eef3fb;
+  --ink-muted: #bac6d4;
+  --shadow-panel: 0 12px 36px #080c1580;
+  --plot-background: #151d28;
+  --plot-hover: #b8ddff;
+  --plot-lasso: #89add2;
+}
+
+:root[data-theme="dark"] .glass-surface {
+  background: var(--card);
+  box-shadow: inset 0 1px 0 #ffffff0a;
+}
+
+:root[data-theme="dark"] [data-slot="tooltip-content"] {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-panel);
+}
+
+:root[data-theme="dark"] [data-slot="tooltip-content"] .fill-foreground {
+  fill: var(--popover);
+}
+
+:root[data-theme="dark"] .error-banner {
+  border-color: #71474e;
+  background: #412f35;
+  color: #ffd1cc;
+}
+
+:root[data-theme="dark"] :is(.ppbrowser-plot-canvas, .scatter-root:not(.with-tissue)) {
+  background: var(--plot-background);
+}
+
+:root[data-theme="dark"] .plot-axes .y-tick {
+  background: color-mix(in srgb, var(--plot-background) 88%, transparent);
+}
+
+:root[data-theme="dark"] .point-tooltip {
+  background: var(--popover);
+  box-shadow: var(--shadow-panel);
+}
+
+:root[data-theme="dark"] .ppbrowser-expression-scale {
+  background: linear-gradient(90deg, #304d45, #a1e4b2);
+}

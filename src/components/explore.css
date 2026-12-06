@@ -1,0 +1,522 @@
+.ppbrowser-explore {
+  container: ppbrowser-explore / inline-size;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--card);
+}
+
+.ppbrowser-explore-grid {
+  display: grid;
+  grid-template-columns: clamp(220px, 22cqi, 286px) minmax(0, 1fr);
+  flex: 1 0 auto;
+  min-height: 390px;
+}
+
+.ppbrowser-inspector,
+.ppbrowser-plot-card {
+  min-width: 0;
+  min-height: 0;
+  background: var(--card);
+}
+
+.ppbrowser-inspector {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 94%, var(--secondary));
+}
+
+.ppbrowser-inspector-tabs {
+  min-height: 0;
+  flex: 1 1 0;
+  gap: 0;
+}
+
+.ppbrowser-inspector-tab-list[data-slot="tabs-list"] {
+  width: 100%;
+  height: 50px;
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ppbrowser-inspector-tab-list [data-slot="tabs-trigger"] {
+  height: 100%;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.ppbrowser-inspector-tab-list [data-slot="tabs-trigger"]::after {
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background-color: var(--primary);
+}
+
+.ppbrowser-inspector-tab-list [data-slot="tabs-trigger"]:hover,
+.ppbrowser-inspector-tab-list [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--primary);
+}
+
+.ppbrowser-inspector-tab-list [data-slot="tabs-trigger"]:focus-visible {
+  outline-offset: -2px;
+}
+
+.ppbrowser-inspector-content[data-state="active"] {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+
+.ppbrowser-inspector-fields {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 16px 16px 8px;
+}
+
+.ppbrowser-inspector-fields > :is(label, .ppbrowser-field-title) {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ppbrowser-explore-select[data-slot="select-trigger"],
+.ppbrowser-explore-search [data-slot="input"],
+.ppbrowser-display-settings[data-slot="button"] {
+  height: 36px;
+  border-color: var(--input);
+  background: var(--card);
+  box-shadow: none;
+}
+
+.ppbrowser-explore-select[data-slot="select-trigger"]:focus-visible,
+.ppbrowser-explore-search [data-slot="input"]:focus-visible {
+  border-color: var(--ring);
+}
+
+.ppbrowser-explore-select[data-slot="select-trigger"] svg {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.ppbrowser-explore-select[data-slot="select-trigger"] {
+  min-width: 0;
+}
+
+.ppbrowser-explore-select [data-slot="select-value"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ppbrowser-field-options [data-slot="select-group"] + [data-slot="select-group"] {
+  margin-block-start: 4px;
+  padding-block-start: 3px;
+  border-block-start: 1px solid var(--border);
+}
+
+.ppbrowser-explore-search {
+  position: relative;
+  min-width: 0;
+}
+
+.ppbrowser-explore-search > svg {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.ppbrowser-explore-search [data-slot="input"] {
+  min-width: 0;
+  padding-inline-start: 33px;
+  font-size: 13px;
+}
+
+.ppbrowser-inspector-list-header {
+  display: flex;
+  min-height: 37px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 12px 0 15px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ppbrowser-group-visibility {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.ppbrowser-group-visibility > [data-slot="button"] {
+  padding-inline: 5px;
+  color: var(--primary);
+}
+
+.ppbrowser-inspector-list {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow: auto;
+  padding: 1px 8px 4px;
+}
+
+.ppbrowser-cluster-row {
+  display: grid;
+  min-height: 36px;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+
+.ppbrowser-cluster-label {
+  display: grid;
+  min-width: 0;
+  min-height: 28px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ppbrowser-cluster-row:hover,
+.ppbrowser-cluster-row:focus-within {
+  background: var(--secondary);
+}
+
+.ppbrowser-cluster-row [data-slot="checkbox"][data-state="checked"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.ppbrowser-cluster-swatch[data-slot="input"] {
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+}
+
+.ppbrowser-cluster-swatch::-webkit-color-swatch {
+  border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+  border-radius: 2px;
+}
+
+.ppbrowser-cluster-swatch::-moz-color-swatch {
+  border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+  border-radius: 2px;
+}
+
+.ppbrowser-cluster-swatch:hover {
+  background: var(--accent);
+}
+
+.ppbrowser-cluster-name,
+.ppbrowser-gene-key strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppbrowser-cluster-count {
+  justify-self: end;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ppbrowser-inspector-note,
+.ppbrowser-inspector-footnote {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ppbrowser-inspector-note {
+  padding: 8px;
+}
+
+.ppbrowser-inspector-footnote {
+  padding: 5px 16px 10px;
+}
+
+.ppbrowser-inspector-action {
+  flex: 0 0 auto;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.ppbrowser-gene-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.ppbrowser-plot-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ppbrowser-plot-controls {
+  --glass-tint: color-mix(in srgb, var(--accent) 54%, transparent);
+  display: flex;
+  min-height: 50px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 5px 14px;
+  border-bottom-width: 1px;
+}
+
+.ppbrowser-plot-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ppbrowser-plot-actions:has(> .ppbrowser-plot-toolbar-host:only-child:empty) {
+  display: none;
+}
+
+.ppbrowser-plot-options {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ppbrowser-plot-options > label {
+  margin-inline-end: 3px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ppbrowser-coordinate-warning {
+  padding-inline-start: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.ppbrowser-projection-select {
+  width: clamp(84px, 12cqi, 140px);
+}
+
+.ppbrowser-display-settings[data-slot="button"][aria-expanded="true"] {
+  border: 1px solid var(--input);
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.ppbrowser-display-settings[data-slot="button"]:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.ppbrowser-display-settings[data-slot="button"] {
+  transition: transform 140ms var(--ease-out), color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.ppbrowser-display-settings[data-slot="button"]:active {
+  transform: scale(0.96);
+}
+
+.ppbrowser-plot-toolbar-host:not(:empty) {
+  display: flex;
+}
+
+.ppbrowser-plot-toolbar-host:empty {
+  display: none;
+}
+
+.ppbrowser-explore-popover {
+  z-index: 55;
+  max-height: var(--radix-popover-content-available-height, calc(100dvh - 24px));
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-panel);
+}
+
+.ppbrowser-explore-popover h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.ppbrowser-plot-settings {
+  display: grid;
+  width: min(276px, calc(100vw - 24px));
+  gap: 13px;
+  padding: 14px;
+}
+
+.ppbrowser-plot-setting {
+  display: grid;
+  grid-template-columns: 4.2em minmax(0, 1fr) minmax(4ch, auto);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.ppbrowser-plot-settings output {
+  color: var(--muted-foreground);
+  text-align: end;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ppbrowser-plot-canvas {
+  position: relative;
+  min-height: 230px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background: var(--plot-background);
+}
+
+.ppbrowser-numeric-legend {
+  display: grid;
+  gap: 9px;
+  margin: 5px 16px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 13px;
+}
+
+.ppbrowser-numeric-heading,
+.ppbrowser-numeric-ticks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ppbrowser-numeric-heading strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ppbrowser-numeric-scale {
+  height: 9px;
+  border-radius: 999px;
+}
+
+.ppbrowser-numeric-ticks {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ppbrowser-numeric-legend .ppbrowser-inspector-note {
+  padding: 0;
+}
+
+.ppbrowser-expression-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.ppbrowser-expression-scale {
+  flex: 1;
+  height: 6px;
+  border-radius: 100px;
+}
+
+.ppbrowser-expression-count {
+  margin: 3px 0 6px;
+}
+
+.ppbrowser-gene-set-error {
+  margin: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: var(--destructive);
+}
+
+@container ppbrowser-explore (max-width: 770px) {
+  .ppbrowser-explore-grid {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+
+  .ppbrowser-plot-controls {
+    padding-inline: 10px;
+  }
+
+}
+
+@container ppbrowser-explore (max-width: 585px) {
+  .ppbrowser-explore-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ppbrowser-inspector {
+    min-height: 230px;
+    max-height: 310px;
+  }
+
+  .ppbrowser-inspector-content[data-state="active"] {
+    flex-basis: auto;
+  }
+
+  .ppbrowser-inspector-list {
+    flex-basis: auto;
+  }
+
+  .ppbrowser-plot-canvas {
+    min-height: 360px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ppbrowser-display-settings[data-slot="button"],
+  .ppbrowser-inspector-tab-list [data-slot="tabs-trigger"],
+  .ppbrowser-inspector-tab-list [data-slot="tabs-trigger"]::after {
+    transition: none;
+  }
+
+  .ppbrowser-display-settings[data-slot="button"]:active {
+    transform: none;
+  }
+}

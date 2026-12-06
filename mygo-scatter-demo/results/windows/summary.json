@@ -1,0 +1,242 @@
+{
+  "100000": {
+    "runs": 2,
+    "stages": {
+      "hover": {
+        "input_idle": {
+          "n": 160,
+          "p50_ms": 17.897,
+          "p95_ms": 55.825,
+          "max_ms": 130.385,
+          "mean_ms": 23.096
+        },
+        "native_gpu_frames": {
+          "n": 108,
+          "p50_ms": 1.7,
+          "p95_ms": 26.2,
+          "max_ms": 62.9,
+          "mean_ms": 5.008
+        },
+        "native_paint": {
+          "n": 108,
+          "p50_ms": 0.5,
+          "p95_ms": 1.1,
+          "max_ms": 16.3,
+          "mean_ms": 0.632
+        }
+      },
+      "pan": {
+        "input_idle": {
+          "n": 160,
+          "p50_ms": 40.615,
+          "p95_ms": 124.163,
+          "max_ms": 230.329,
+          "mean_ms": 51.369
+        },
+        "native_gpu_frames": {
+          "n": 160,
+          "p50_ms": 29.45,
+          "p95_ms": 91.8,
+          "max_ms": 206.4,
+          "mean_ms": 39.516
+        },
+        "native_paint": {
+          "n": 160,
+          "p50_ms": 21.45,
+          "p95_ms": 70.2,
+          "max_ms": 194.4,
+          "mean_ms": 28.419
+        }
+      },
+      "zoom": {
+        "input_idle": {
+          "n": 160,
+          "p50_ms": 18.842,
+          "p95_ms": 52.36,
+          "max_ms": 107.428,
+          "mean_ms": 23.267
+        },
+        "native_gpu_frames": {
+          "n": 160,
+          "p50_ms": 16.7,
+          "p95_ms": 35.7,
+          "max_ms": 98.4,
+          "mean_ms": 19.495
+        },
+        "native_paint": {
+          "n": 160,
+          "p50_ms": 15.1,
+          "p95_ms": 27.6,
+          "max_ms": 88.2,
+          "mean_ms": 17.238
+        }
+      }
+    },
+    "memory_mib": {
+      "memory_loaded": {
+        "working_set_bytes": [
+          76.94,
+          77.83
+        ],
+        "private_bytes": [
+          116.38,
+          116.61
+        ],
+        "peak_working_set_bytes": [
+          85.12,
+          81.4
+        ],
+        "heap_alloc_bytes": [
+          11.48,
+          11.48
+        ],
+        "heap_sys_bytes": [
+          19.5,
+          23.53
+        ]
+      },
+      "memory_after_interaction": {
+        "working_set_bytes": [
+          117.3,
+          114.49
+        ],
+        "private_bytes": [
+          231.64,
+          227.09
+        ],
+        "peak_working_set_bytes": [
+          119.61,
+          121.14
+        ],
+        "heap_alloc_bytes": [
+          16.96,
+          19.52
+        ],
+        "heap_sys_bytes": [
+          52.84,
+          49.06
+        ]
+      }
+    }
+  },
+  "1000000": {
+    "runs": 2,
+    "stages": {
+      "hover": {
+        "input_idle": {
+          "n": 160,
+          "p50_ms": 16.849,
+          "p95_ms": 28.965,
+          "max_ms": 38.268,
+          "mean_ms": 15.902
+        },
+        "native_gpu_frames": {
+          "n": 122,
+          "p50_ms": 1.2,
+          "p95_ms": 4.4,
+          "max_ms": 16.2,
+          "mean_ms": 2.039
+        },
+        "native_paint": {
+          "n": 122,
+          "p50_ms": 0.5,
+          "p95_ms": 1.0,
+          "max_ms": 6.0,
+          "mean_ms": 0.549
+        }
+      },
+      "pan": {
+        "input_idle": {
+          "n": 160,
+          "p50_ms": 71.961,
+          "p95_ms": 107.708,
+          "max_ms": 236.456,
+          "mean_ms": 76.088
+        },
+        "native_gpu_frames": {
+          "n": 160,
+          "p50_ms": 71.45,
+          "p95_ms": 103.1,
+          "max_ms": 220.5,
+          "mean_ms": 74.915
+        },
+        "native_paint": {
+          "n": 160,
+          "p50_ms": 69.6,
+          "p95_ms": 102.1,
+          "max_ms": 218.5,
+          "mean_ms": 73.474
+        }
+      },
+      "zoom": {
+        "input_idle": {
+          "n": 160,
+          "p50_ms": 77.434,
+          "p95_ms": 109.485,
+          "max_ms": 184.292,
+          "mean_ms": 79.75
+        },
+        "native_gpu_frames": {
+          "n": 160,
+          "p50_ms": 76.2,
+          "p95_ms": 108.4,
+          "max_ms": 165.0,
+          "mean_ms": 78.791
+        },
+        "native_paint": {
+          "n": 160,
+          "p50_ms": 75.2,
+          "p95_ms": 106.6,
+          "max_ms": 163.3,
+          "mean_ms": 77.067
+        }
+      }
+    },
+    "memory_mib": {
+      "memory_loaded": {
+        "working_set_bytes": [
+          143.16,
+          140.62
+        ],
+        "private_bytes": [
+          183.98,
+          179.99
+        ],
+        "peak_working_set_bytes": [
+          147.61,
+          146.99
+        ],
+        "heap_alloc_bytes": [
+          63.92,
+          65.11
+        ],
+        "heap_sys_bytes": [
+          87.5,
+          79.53
+        ]
+      },
+      "memory_after_interaction": {
+        "working_set_bytes": [
+          225.74,
+          222.36
+        ],
+        "private_bytes": [
+          339.84,
+          336.0
+        ],
+        "peak_working_set_bytes": [
+          225.74,
+          222.36
+        ],
+        "heap_alloc_bytes": [
+          123.94,
+          113.91
+        ],
+        "heap_sys_bytes": [
+          151.81,
+          148.16
+        ]
+      }
+    }
+  }
+}

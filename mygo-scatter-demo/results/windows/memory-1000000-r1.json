@@ -1,0 +1,16 @@
+{
+  "generation_ms": 148.481,
+  "go": "go1.27.4",
+  "gomaxprocs": 16,
+  "memory": {
+    "working_set_bytes": 236707840,
+    "private_bytes": 356352000,
+    "peak_working_set_bytes": 236707840,
+    "heap_alloc_bytes": 129957624,
+    "heap_sys_bytes": 159186944,
+    "gc_cycles": 3
+  },
+  "points": 1000000,
+  "selected": 0,
+  "timestamp": "2026-12-04T23:17:48.9367465+08:00"
+}

@@ -1,0 +1,12 @@
+{
+  "cpu": "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics",
+  "physical_cores": 8,
+  "logical_processors": 16,
+  "gpu": "AMD Radeon 780M Graphics",
+  "gpu_driver": "31.0.24002.92",
+  "desktop_pixels": [2560, 1440],
+  "os": "Microsoft Windows 11 专业版",
+  "os_version": "10.0.26200",
+  "visible_ram_kib": 29134492,
+  "go": "go1.27.4 windows/amd64"
+}
