@@ -36,6 +36,8 @@ HDF5 与 zlib 静态编译。Linux 文件对话框使用 XDG Desktop Portal 后�
 
 也可以在 Actions 中手动运行 **Desktop release**，输入已经推送的版本标签。标签所指向的提交必须包含这些工作流和发布脚本。
 
+四个平台构建成功而发布步骤失败时，可在 `main` 上手动运行 **Desktop release**，填写原标签和原运行的 `build_run_id`，复用已有安装包。工作流核对原运行的源码提交、四个平台构建结果及产物有效期，通过后才发布。安装包仍对应原标签，汇总与发布脚本使用当前工作流的提交。
+
 ## 签名与验证范围
 
 macOS 默认做 ad-hoc 签名，未配置 Apple 开发者证书或 notarization。Windows 安装包未配置发行证书签名；有对应证书后再加入签名配置与仓库 secrets。

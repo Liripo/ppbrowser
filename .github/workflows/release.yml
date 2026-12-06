@@ -9,6 +9,10 @@ on:
         description: Existing version tag to build and publish (for example v0.1.0)
         required: true
         type: string
+      build_run_id:
+        description: Optional completed release run whose successful installers should be reused
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -46,6 +50,7 @@ jobs:
 
   build:
     name: Build all platforms
+    if: ${{ inputs.build_run_id == '' }}
     needs: prepare
     uses: ./.github/workflows/desktop.yml
     with:
@@ -54,9 +59,11 @@ jobs:
   publish:
     name: Publish complete release
     needs: [prepare, build]
+    if: ${{ always() && needs.prepare.result == 'success' && (needs.build.result == 'success' || (inputs.build_run_id != '' && needs.build.result == 'skipped')) }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
@@ -66,15 +73,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.prepare.outputs.commit }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Check installer collection
+        run: node --test tests/release/prepare-assets.mjs
+      - name: Validate existing build artifacts
+        if: ${{ inputs.build_run_id != '' }}
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          EXPECTED_SOURCE_SHA: ${{ needs.prepare.outputs.commit }}
+        run: node .github/scripts/validate-build-run.mjs
       - uses: actions/download-artifact@v8
         with:
           pattern: ppbrowser-*
           path: ${{ runner.temp }}/ppbrowser-packages
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.build_run_id || github.run_id }}
       - name: Collect all four installers and SHA-256 checksums
         env:
           RELEASE_PACKAGES: ${{ runner.temp }}/ppbrowser-packages

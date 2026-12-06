@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { copyFile, mkdir, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 const { RELEASE_PACKAGES: packages, RELEASE_ASSETS: output, RELEASE_VERSION: version } = process.env;
 if (!packages || !output || !version || !/^[0-9A-Za-z.+-]+$/.test(version)) {
@@ -29,7 +29,7 @@ const installers = [];
 for (const [platform, extensions] of Object.entries(platforms)) {
   const files = await filesIn(join(packages, `ppbrowser-${platform}`));
   for (const extension of extensions) {
-    const matches = files.filter(path => path.endsWith(extension));
+    const matches = files.filter(path => basename(path).startsWith(`ppBrowser_${version}_`) && path.endsWith(extension));
     if (matches.length !== 1) throw new Error(`Expected one ${platform} ${extension} installer, found ${matches.length}.`);
     installers.push({ source: matches[0], name: `ppbrowser_${version}_${platform}${extension}` });
   }

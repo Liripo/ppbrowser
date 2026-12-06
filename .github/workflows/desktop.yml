@@ -97,8 +97,8 @@ jobs:
         with:
           name: ppbrowser-${{ matrix.platform }}
           path: |
-            target/${{ matrix.target }}/release/bundle/**/*.AppImage
-            target/${{ matrix.target }}/release/bundle/**/*-setup.exe
-            target/${{ matrix.target }}/release/bundle/**/*.dmg
+            target/${{ matrix.target }}/release/bundle/**/ppBrowser_*.AppImage
+            target/${{ matrix.target }}/release/bundle/**/ppBrowser_*-setup.exe
+            target/${{ matrix.target }}/release/bundle/**/ppBrowser_*.dmg
           if-no-files-found: error
           retention-days: 14
