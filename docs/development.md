@@ -53,6 +53,7 @@ Rust 测试创建 dense、CSR 和 CSC h5ad，验证表达读取、无效点行�
 
 ```powershell
 	cargo test -p ppbrowser --lib public_example_download_cache_and_real_reader -- --ignored
+	cargo test -p ppbrowser --lib public_covid_download_cache_and_real_reader -- --ignored
 	cargo test -p ppbrowser --lib public_visium_download_cache_and_real_reader -- --ignored
 ```
 

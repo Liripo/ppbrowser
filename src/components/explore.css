@@ -24,10 +24,66 @@
 
 .ppbrowser-inspector {
   display: flex;
+  grid-column: 1;
+  grid-row: 1;
   flex-direction: column;
   overflow: hidden;
   border-inline-end: 1px solid var(--border);
   background: color-mix(in srgb, var(--card) 94%, var(--secondary));
+}
+
+.ppbrowser-explore-sidebar-separator {
+  position: relative;
+  z-index: 10;
+  width: 14px;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+  margin-inline-start: -7px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.ppbrowser-explore-sidebar-separator::before,
+.ppbrowser-explore-sidebar-separator::after {
+  position: absolute;
+  left: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.ppbrowser-explore-sidebar-separator::before {
+  inset-block: 0;
+  width: 1px;
+  translate: -50% 0;
+}
+
+.ppbrowser-explore-sidebar-separator::after {
+  top: 50%;
+  width: 3px;
+  height: 28px;
+  translate: -50% -50%;
+  border-radius: 2px;
+  background: var(--input);
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.ppbrowser-explore-sidebar-separator:is(:hover, :focus-visible, [data-dragging])::before,
+.ppbrowser-explore-sidebar-separator:is(:hover, :focus-visible, [data-dragging])::after {
+  background: var(--ring);
+}
+
+.ppbrowser-explore-sidebar-separator:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -4px;
+}
+
+@media (pointer: coarse) {
+  .ppbrowser-explore-sidebar-separator {
+    width: 22px;
+    margin-inline-start: -11px;
+  }
 }
 
 .ppbrowser-inspector-tabs {
@@ -85,13 +141,12 @@
   padding: 16px 16px 8px;
 }
 
-.ppbrowser-inspector-fields > :is(label, .ppbrowser-field-title) {
+.ppbrowser-inspector-fields > .ppbrowser-field-title {
   font-size: 13px;
   font-weight: 650;
 }
 
 .ppbrowser-explore-select[data-slot="select-trigger"],
-.ppbrowser-explore-search [data-slot="input"],
 .ppbrowser-display-settings[data-slot="button"] {
   height: 36px;
   border-color: var(--input);
@@ -99,8 +154,7 @@
   box-shadow: none;
 }
 
-.ppbrowser-explore-select[data-slot="select-trigger"]:focus-visible,
-.ppbrowser-explore-search [data-slot="input"]:focus-visible {
+.ppbrowser-explore-select[data-slot="select-trigger"]:focus-visible {
   border-color: var(--ring);
 }
 
@@ -125,50 +179,59 @@
   border-block-start: 1px solid var(--border);
 }
 
-.ppbrowser-explore-search {
-  position: relative;
-  min-width: 0;
-}
-
-.ppbrowser-explore-search > svg {
-  position: absolute;
-  z-index: 1;
-  top: 10px;
-  left: 10px;
-  width: 16px;
-  height: 16px;
+.ppbrowser-group-visibility {
+  display: flex;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 16px;
   color: var(--muted-foreground);
-  pointer-events: none;
-}
-
-.ppbrowser-explore-search [data-slot="input"] {
-  min-width: 0;
-  padding-inline-start: 33px;
   font-size: 13px;
 }
 
-.ppbrowser-inspector-list-header {
+.ppbrowser-group-visibility > label {
   display: flex;
-  min-height: 37px;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 0 12px 0 15px;
-  color: var(--muted-foreground);
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ppbrowser-group-statistic {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.ppbrowser-group-statistic > button {
+  min-inline-size: 30px;
+  height: 27px;
+  padding-inline: 3px;
+  border-bottom: 1px solid transparent;
+  background: transparent;
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
-.ppbrowser-group-visibility {
-  display: inline-flex;
-  gap: 1px;
+.ppbrowser-group-statistic > button:hover {
+  color: var(--foreground);
 }
 
-.ppbrowser-group-visibility > [data-slot="button"] {
-  padding-inline: 5px;
+.ppbrowser-group-statistic > button[data-state="checked"] {
+  border-bottom-color: var(--primary);
   color: var(--primary);
+  font-weight: 600;
+}
+
+.ppbrowser-group-statistic > button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: 0;
+}
+
+@media (forced-colors: active) {
+  .ppbrowser-group-statistic > button[data-state="checked"] { border-bottom-color: Highlight; }
 }
 
 .ppbrowser-inspector-list {
@@ -242,6 +305,7 @@
   color: var(--muted-foreground);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .ppbrowser-inspector-note,
@@ -280,6 +344,8 @@
 
 .ppbrowser-plot-card {
   display: flex;
+  grid-column: 2;
+  grid-row: 1;
   flex-direction: column;
   overflow: hidden;
 }
@@ -385,6 +451,13 @@
   padding: 14px;
 }
 
+.ppbrowser-plot-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .ppbrowser-plot-setting {
   display: grid;
   grid-template-columns: 4.2em minmax(0, 1fr) minmax(4ch, auto);
@@ -410,6 +483,10 @@
   background: var(--plot-background);
 }
 
+.ppbrowser-plot-canvas .scatter-root.with-tissue {
+  background: var(--plot-background);
+}
+
 .ppbrowser-numeric-legend {
   display: grid;
   gap: 9px;
@@ -421,8 +498,7 @@
   font-size: 13px;
 }
 
-.ppbrowser-numeric-heading,
-.ppbrowser-numeric-ticks {
+.ppbrowser-numeric-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -441,7 +517,9 @@
   border-radius: 999px;
 }
 
-.ppbrowser-numeric-ticks {
+.ppbrowser-numeric-constant {
+  display: grid;
+  gap: 6px;
   color: var(--muted-foreground);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -452,16 +530,7 @@
 }
 
 .ppbrowser-expression-key {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-top: 7px;
-}
-
-.ppbrowser-expression-scale {
-  flex: 1;
-  height: 6px;
-  border-radius: 100px;
 }
 
 .ppbrowser-expression-count {
@@ -488,12 +557,22 @@
 
 @container ppbrowser-explore (max-width: 585px) {
   .ppbrowser-explore-grid {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ppbrowser-explore-sidebar-separator {
+    display: none;
+  }
+
+  .ppbrowser-plot-card {
+    flex: 1 0 auto;
   }
 
   .ppbrowser-inspector {
     min-height: 230px;
     max-height: 310px;
+    flex: 0 0 auto;
   }
 
   .ppbrowser-inspector-content[data-state="active"] {

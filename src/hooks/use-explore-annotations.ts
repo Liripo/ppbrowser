@@ -18,6 +18,7 @@ export function useExploreAnnotations(w: Workspace) {
   const [draftState, setDraftState] = useState<ScopedDrafts | null>(null);
   const [selection, setSelection] = useState<{ dataset: Dataset; rows: Uint32Array } | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
+  const [hideDraftShortcut, setHideDraftShortcut] = useState(false);
   const [previewName, setPreviewName] = useState("");
   const [previewRevision, setPreviewRevision] = useState(0);
   const [pending, setPending] = useState<{ run: () => void } | null>(null);
@@ -52,12 +53,19 @@ export function useExploreAnnotations(w: Workspace) {
     setDraftState(null);
     setSelection(null);
     setCardOpen(false);
+    setHideDraftShortcut(false);
     setPreviewName("");
   }
 
-  function setSelected(rows: Uint32Array) {
+  function setSelected(rows: Uint32Array, reason?: "deselect") {
     setSelection(dataset && rows.length ? { dataset, rows } : null);
-    if (rows.length && dataset && !w.fileBusy && !writing.current) setCardOpen(true);
+    if (reason === "deselect") {
+      setCardOpen(false);
+      setHideDraftShortcut(true);
+    } else if (rows.length && dataset && !w.fileBusy && !writing.current) {
+      setHideDraftShortcut(false);
+      setCardOpen(true);
+    }
   }
 
   function request(action: () => void) {
@@ -185,7 +193,9 @@ export function useExploreAnnotations(w: Workspace) {
       if (andLeave) finishLeave();
       else await w.open(path, { target: "explore", initialProjection: w.key, initialGroup: previewName || columns[0]?.name });
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      if (mode === "copy" && !andLeave) w.setError(message);
+      else setSaveError(message);
     } finally {
       writing.current = false;
       setSaving(false);
@@ -195,6 +205,7 @@ export function useExploreAnnotations(w: Workspace) {
   return {
     drafts, selected, setSelected, preview, selectDraft, canSave, canReplace, saving, saveError, stage, save,
     cardOpen: cardOpen && Boolean(selected.length || hasDrafts), setCardOpen,
+    showDraftShortcut: hasDrafts && !cardOpen && !hideDraftShortcut,
     canStage: Boolean(selected.length) && !saving && !w.fileBusy,
     open, close: () => request(w.close), leaving: Boolean(pending) || blocker.state === "blocked", cancelLeave,
     discardAndLeave: () => { clearDraft(); finishLeave(); }, confirmReplace, setConfirmReplace,

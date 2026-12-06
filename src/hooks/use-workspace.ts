@@ -1,14 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { desktop, openDataset, hasSpatialCoordinates, projection, expression, numericObservation, downloadExample, exampleCached, saveAlignedDataset, spatialReference } from "@/lib/api";
-import type { ExampleId, ExampleProgress } from "@/lib/example";
+import { publicExamples, type ExampleId, type ExampleProgress } from "@/lib/example";
 import { demoDataset } from "@/lib/demo";
-import { identity, initialImageAlignment, orderedProjections, storedSpatialTransform, type Dataset, type Projection, type TissueImage, type Transform } from "@/lib/data";
+import { filePathLabel, identity, initialImageAlignment, orderedProjections, storedSpatialTransform, type Dataset, type Projection, type TissueImage, type Transform } from "@/lib/data";
 import { invoke } from "@tauri-apps/api/core";
 import { useLocation, useNavigate } from "react-router-dom";
 import { routeAt, routePaths, type Route } from "@/lib/routes";
 
 export type { Route } from "@/lib/routes";
 type DataRoute = Exclude<Route, "home">;
+type ExampleCacheStatus = "checking" | "ready" | "missing" | "failed";
 export interface Recent {path:string;name:string;cells:number;opened:string;hasSpatial?:boolean}
 interface OpenOptions { target?: DataRoute; initialProjection?: string; initialGroup?: string }
 interface SpatialResult {
@@ -42,19 +43,24 @@ export function useWorkspace(){
   const [referenceBusy, setReferenceBusy] = useState(false);
   const [recent,setRecent]=useState<Recent[]>(()=>{try{return JSON.parse(localStorage.getItem("ppbrowser:recent")||"[]")}catch{return []}});
   const opening=useRef(false);
-  const [exampleReady, setExampleReady] = useState<Record<ExampleId, boolean>>({ pbmc68k: false, visium: false });
+  const [exampleCache, setExampleCache] = useState<Partial<Record<ExampleId, ExampleCacheStatus>>>({});
+  const pendingCacheChecks = useRef(new Set<ExampleId>());
   const [exampleBusy, setExampleBusy] = useState(false);
   const [activeExample, setActiveExample] = useState<ExampleId | null>(null);
   const [exampleProgress, setExampleProgress] = useState<ExampleProgress | null>(null);
-  useEffect(() => {
-    let active = true;
-    for (const example of ["pbmc68k", "visium"] as const) {
-      void exampleCached(example).then(cached => {
-        if (active) setExampleReady(previous => ({ ...previous, [example]: cached }));
-      }).catch(() => {});
-    }
-    return () => { active = false; };
+  const checkExampleCache = useCallback((example: ExampleId) => {
+    if (!desktop || pendingCacheChecks.current.has(example)) return;
+    pendingCacheChecks.current.add(example);
+    setExampleCache(previous => ({ ...previous, [example]: "checking" }));
+    const finish = (status: Exclude<ExampleCacheStatus, "checking">) => {
+      pendingCacheChecks.current.delete(example);
+      setExampleCache(previous => previous[example] === "checking" ? { ...previous, [example]: status } : previous);
+    };
+    void exampleCached(example).then(cached => finish(cached ? "ready" : "missing"), () => finish("failed"));
   }, []);
+  useEffect(() => {
+    for (const example of publicExamples) checkExampleCache(example.id);
+  }, [checkExampleCache]);
   const updateRecent = (update: (previous: Recent[]) => Recent[]) => {
     setRecent(previous=>{
       const items = update(previous);
@@ -131,10 +137,10 @@ export function useWorkspace(){
     setActiveExample(example);
     try{
       const path = await downloadExample(setExampleProgress, example);
-      setExampleReady(previous => ({ ...previous, [example]: true }));
+      setExampleCache(previous => ({ ...previous, [example]: "ready" }));
       const next=await openDataset(path, target === "align");
       if (next) {
-        adopt(next, target, example === "visium" ? "spatial" : undefined);
+        adopt(next, target, example === "visium" ? "spatial" : undefined, example === "covid19-lung" ? "cell_type" : undefined);
         if (example === "visium" && next.groupings.includes("cluster")) {
           setGroup("cluster");
           setSpatialColor("cluster");
@@ -233,7 +239,7 @@ export function useWorkspace(){
   const copyFilePath = async () => {
     if (!dataset || dataset.demo) return;
     try {
-      await navigator.clipboard.writeText(dataset.path);
+      await navigator.clipboard.writeText(filePathLabel(dataset.path));
       setNotice("文件路径已复制");
     } catch {
       setError("无法访问剪贴板");
@@ -244,7 +250,7 @@ export function useWorkspace(){
   const apply=(t:Transform)=>{setAlignment(t);setDrafting(false);};
   return {route,setRoute,dataset,data,spatial,key,setKey,group,setGroup,fileBusy,plotBusy,spatialBusy,error,setError,notice,setNotice,
     gene,setGene,values,geneBusy,image,setImage,alignment,setAlignment,drafting,begin,commit,apply,recent,clearRecent,open,demo,close,copyFilePath,
-    exampleReady,exampleBusy,activeExample,exampleProgress,openExample,saveAligned,referenceBusy,inspectRecent,
+    exampleCache,checkExampleCache,exampleBusy,activeExample,exampleProgress,openExample,saveAligned,referenceBusy,inspectRecent,
     spatialColor,setSpatialColor,spatialValues,spatialValueKey,spatialGroupKey};
 }
 export type Workspace=ReturnType<typeof useWorkspace>;

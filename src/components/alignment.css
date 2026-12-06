@@ -183,14 +183,9 @@
 
 .alignment-zoom [data-slot="button"]:not(.alignment-reset) { width: 28px; padding: 0; }
 
-.alignment-zoom output {
-  min-width: 44px;
-  color: var(--foreground);
-  font-size: 12px;
+.alignment-zoom .plot-tool-zoom {
+  inline-size: 44px;
   font-weight: 550;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
 }
 
 .alignment-reset[data-slot="button"] {

@@ -106,6 +106,8 @@
   cursor: pointer;
 }
 
+.alignment-color-endpoints:last-child { padding-block-end: 10px; }
+
 .alignment-color-entry > span {
   min-width: 0;
   overflow: hidden;
@@ -142,6 +144,12 @@
   gap: 5px;
   padding: 9px 12px 10px;
   border-top: 1px solid var(--border);
+}
+
+.alignment-color-range-inline {
+  gap: 1px;
+  padding: 0;
+  border: 0;
 }
 
 .alignment-color-range-heading > span:first-child { flex: none; font-weight: 600; }

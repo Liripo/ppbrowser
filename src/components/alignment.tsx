@@ -7,6 +7,7 @@ import {
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
+import { ZoomPercentInput } from "./plot-toolbar";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "./ui/select";
 import { Slider } from "./ui/slider";
 import { ScatterPlot, type PlotViewZoomControl } from "./scatter-plot";
@@ -163,7 +164,7 @@ export function Alignment({ w, onDetails }: { w: Workspace; onDetails: () => voi
   const rampRange = colorEdits.range ?? defaultRampRange;
   const groups = useMemo(() => {
     const palette = alignmentPalettes[colorEdits.palette ?? "clear"];
-    return spatial?.categories.map(({ name }, index) => ({ name, color: colorEdits.groups?.[index] ?? palette[index % palette.length] })) ?? [];
+    return spatial?.categories.map(({ name }, index) => ({ name, color: colorEdits.groups?.[index] ?? palette[index] })) ?? [];
   }, [spatial, colorEdits]);
   const pointColors = useMemo(() => hasNumericColor
     ? colorRamp(rampColors, rampRange)
@@ -194,9 +195,10 @@ export function Alignment({ w, onDetails }: { w: Workspace; onDetails: () => voi
       return { datasetId: dataset.id, fields: { ...fields, [colorKey]: update(fields[colorKey] ?? defaultColorEdits) } };
     });
   };
-  const stepViewZoom = (factor: number) => zoomControl?.setZoom(
-    Math.max(minViewZoom, Math.min(maxViewZoom, viewZoom * factor)),
+  const zoomView = (zoom: number) => zoomControl?.setZoom(
+    Math.max(minViewZoom, Math.min(maxViewZoom, zoom)),
   );
+  const stepViewZoom = (factor: number) => zoomView(viewZoom * factor);
 
   const endWheel = () => {
     if (wheelEnd.current === null) return;
@@ -368,7 +370,8 @@ export function Alignment({ w, onDetails }: { w: Workspace; onDetails: () => voi
               <div className="alignment-zoom" role="group" aria-label="视图缩放">
                 <Button type="button" size="icon-xs" variant="ghost" aria-label="缩小视图" title="缩小视图"
                   disabled={!zoomControl || viewZoom <= minViewZoom} onClick={() => stepViewZoom(1 / 1.25)}><Minus /></Button>
-                <output aria-label="视图缩放倍率">{Math.round(viewZoom * 100)}%</output>
+                <ZoomPercentInput value={Math.round(viewZoom * 100)} disabled={!zoomControl}
+                  onCommit={percent => zoomView(percent / 100)} />
                 <Button type="button" size="icon-xs" variant="ghost" aria-label="放大视图" title="放大视图"
                   disabled={!zoomControl || viewZoom >= maxViewZoom} onClick={() => stepViewZoom(1.25)}><Plus /></Button>
                 <Button type="button" size="sm" variant="ghost" className="alignment-reset" title="恢复初始对齐和视图"

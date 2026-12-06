@@ -140,7 +140,7 @@ test("homepage has a UMAP-only preview with direct controls and reduced motion",
   await expect.poll(async () => (await readPreviewFrame(umap)) === firstUmap).toBe(true);
 });
 
-test("home offers published PBMC68K and Visium examples", async ({ page }) => {
+test("home offers published PBMC68K, COVID-19 and Visium examples", async ({ page }) => {
   await page.goto("/");
   const wordmark = page.locator(".home-wordmark");
   await expect(wordmark.getByText("ppBrowser", { exact: true })).toBeVisible();
@@ -153,9 +153,14 @@ test("home offers published PBMC68K and Visium examples", async ({ page }) => {
   await expect(page.getByRole("link", { name: "启动空间对齐", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "示例数据", exact: true }).click();
   const samples = page.getByRole("tabpanel", { name: "示例数据", exact: true });
-  await expect(samples.getByRole("article")).toHaveCount(2);
+  await expect(samples.getByRole("article")).toHaveCount(3);
   const visium = samples.getByRole("article", { name: "Visium 空间数据示例", exact: true });
   const pbmc = samples.getByRole("article", { name: "PBMC68K 细胞数据示例", exact: true });
+  const covid = samples.getByRole("article", { name: "COVID-19 细胞数据示例", exact: true });
+  await expect(covid).toContainText("116,313 个细胞核");
+  await expect(covid).toContainText("33,523 个基因");
+  await expect(covid.getByRole("link", { name: /Melms et al/ }))
+    .toHaveAttribute("href", "https://www.nature.com/articles/s41586-021-03569-1");
   await expect(pbmc).toContainText("65,877 个细胞");
   await expect(pbmc).toContainText("33,939 个基因");
   await expect(pbmc.getByRole("link", { name: /Zheng et al/ }))
@@ -170,6 +175,10 @@ test("home offers published PBMC68K and Visium examples", async ({ page }) => {
   await downloadPbmc.click();
   await expect(page.getByRole("alert")).toContainText("ppBrowser 桌面版");
   await expect(downloadPbmc).toBeEnabled();
+  const downloadCovid = covid.getByRole("button", { name: "下载并打开 COVID-19 示例", exact: true });
+  await downloadCovid.click();
+  await expect(page.getByRole("alert")).toContainText("ppBrowser 桌面版");
+  await expect(downloadCovid).toBeEnabled();
   const downloadVisium = visium.getByRole("button", { name: "下载并打开 Visium 示例", exact: true });
   await downloadVisium.click();
   await expect(page.getByRole("alert")).toContainText("ppBrowser 桌面版");
@@ -231,6 +240,8 @@ test("both homepage tabs fit the minimum desktop window in either theme", async 
   const recentTab = library.getByRole("tab", { name: "最近文件", exact: true });
   const examplesTab = library.getByRole("tab", { name: "示例数据", exact: true });
   const recentTable = library.getByRole("table", { name: "最近打开的文件" });
+  await expect(examplesTab).toHaveAttribute("aria-selected", "true");
+  await expect(library.getByRole("article")).toHaveCount(3);
   const expectNoOverflow = async () => {
     await expect(library).toBeInViewport({ ratio: 1 });
     await expect.poll(() => home.evaluate(element => Math.max(
@@ -244,6 +255,15 @@ test("both homepage tabs fit the minimum desktop window in either theme", async 
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
     await recentTab.click();
+    await recentTab.press("ArrowLeft");
+    await expect(examplesTab).toBeFocused();
+    await expect(examplesTab).toHaveCSS("outline-style", "none");
+    await expect(examplesTab).toHaveCSS("box-shadow", "none");
+    await examplesTab.press("ArrowRight");
+    await expect(recentTab).toBeFocused();
+    await expect(recentTab).toHaveCSS("outline-style", "none");
+    await expect(recentTab).toHaveCSS("box-shadow", "none");
+    await expect(recentTab).toHaveCSS("border-color", "rgba(0, 0, 0, 0)");
     await expect(recentTable.getByRole("columnheader")).toHaveText(["文件名", "细胞数", "打开时间"]);
     await expect(recentTable.getByRole("button")).toHaveText(files.map(file => file.name));
     await expect(recentTable).toBeInViewport({ ratio: 1 });
@@ -251,10 +271,95 @@ test("both homepage tabs fit the minimum desktop window in either theme", async 
     await page.screenshot({ path: test.info().outputPath(`home-recent-${theme}-1080.png`) });
 
     await examplesTab.click();
-    await expect(library.getByRole("article")).toHaveCount(2);
+    await expect(library.getByRole("article")).toHaveCount(3);
     await expectNoOverflow();
     await page.screenshot({ path: test.info().outputPath(`home-examples-${theme}-1080.png`) });
   }
+});
+
+test("home example actions stay blank while cache checks are pending", async ({ page }) => {
+  type CacheReply = "cached" | "missing" | "failed";
+  await page.addInitScript(() => {
+    const pending = new Map<string, (reply: CacheReply) => void>();
+    const calls: string[] = [];
+    const cacheCommands = new Set(["example_cached", "covid_example_cached", "visium_example_cached"]);
+    Object.assign(window, {
+      isTauri: true,
+      homeCacheCalls: calls,
+      releaseHomeCache: (command: string, reply: CacheReply) => {
+        const release = pending.get(command);
+        if (!release) throw new Error(`No pending cache check: ${command}`);
+        pending.delete(command);
+        release(reply);
+      },
+      __TAURI_INTERNALS__: {
+        async invoke(command: string) {
+          if (!cacheCommands.has(command)) throw new Error(`Unexpected desktop command: ${command}`);
+          calls.push(command);
+          return new Promise<boolean>((resolve, reject) => pending.set(command, reply => {
+            if (reply === "failed") reject(new Error("Fixture cache unavailable"));
+            else resolve(reply === "cached");
+          }));
+        },
+      },
+    });
+  });
+  await page.goto("/");
+  const cacheCalls = () => page.evaluate(() => "homeCacheCalls" in window && Array.isArray(window.homeCacheCalls) ? window.homeCacheCalls : []);
+  const release = (command: string, reply: CacheReply) => page.evaluate(({ command, reply }) => {
+    if (!("releaseHomeCache" in window) || typeof window.releaseHomeCache !== "function") {
+      throw new Error("The fixture cache controller is missing");
+    }
+    window.releaseHomeCache(command, reply);
+  }, { command, reply });
+  await expect.poll(cacheCalls).toEqual(expect.arrayContaining(["example_cached", "covid_example_cached", "visium_example_cached"]));
+
+  const samples = page.getByRole("tabpanel", { name: "示例数据", exact: true });
+  const actionSlot = (name: string) => samples.getByRole("article", { name, exact: true }).locator(".home-example-actions");
+  const pbmcSlot = actionSlot("PBMC68K 细胞数据示例");
+  const covidSlot = actionSlot("COVID-19 细胞数据示例");
+  const visiumSlot = actionSlot("Visium 空间数据示例");
+  const pbmc = pbmcSlot.getByRole("button");
+  const covid = covidSlot.getByRole("button");
+  const visium = visiumSlot.getByRole("button");
+  const slots = [pbmcSlot, covidSlot, visiumSlot];
+  const actionBounds = () => Promise.all(slots.map(slot => slot.boundingBox()));
+  const expectBlankAction = async (slot: Locator) => {
+    await expect(slot).toHaveAttribute("aria-busy", "true");
+    await expect(slot).toBeEmpty();
+    await expect(slot.getByRole("button")).toHaveCount(0);
+  };
+  for (const slot of slots) await expectBlankAction(slot);
+  await expect(samples.getByText("检查缓存…", { exact: true })).toHaveCount(0);
+  await expect(samples.getByText("下载并打开", { exact: true })).toHaveCount(0);
+  const pendingBounds = await actionBounds();
+  expect(pendingBounds.map(box => box?.height)).toEqual([30, 30, 30]);
+
+  await release("example_cached", "cached");
+  await expect(pbmc).toHaveAccessibleName("打开 PBMC68K 示例");
+  await expect(pbmc).toBeEnabled();
+  await expectBlankAction(visiumSlot);
+  await expect(samples.getByText("下载并打开", { exact: true })).toHaveCount(0);
+
+  await release("visium_example_cached", "missing");
+  await expect(visium).toHaveAccessibleName("下载并打开 Visium 示例");
+  await expect(visium).toBeEnabled();
+
+  await release("covid_example_cached", "failed");
+  await expect(covid).toHaveText("重试检查");
+  await expect(covid).toHaveAccessibleName("重试检查 COVID-19 示例缓存");
+  await expect(covid).toBeEnabled();
+  await covid.click();
+  await expect.poll(async () => (await cacheCalls()).filter(command => command === "covid_example_cached").length).toBe(2);
+  await expectBlankAction(covidSlot);
+  await expect(samples.getByText("检查缓存…", { exact: true })).toHaveCount(0);
+  await expect.poll(actionBounds).toEqual(pendingBounds);
+  await release("covid_example_cached", "cached");
+  await expect(covid).toHaveAccessibleName("打开 COVID-19 示例");
+  await expect(covid).toBeEnabled();
+  await expect(pbmc).toHaveAccessibleName("打开 PBMC68K 示例");
+  await expect(visium).toHaveAccessibleName("下载并打开 Visium 示例");
+  await expect.poll(actionBounds).toEqual(pendingBounds);
 });
 
 test("examples keep independent cache states and open their matching workspaces", async ({ page }) => {
@@ -270,19 +375,22 @@ test("examples keep independent cache states and open their matching workspaces"
         async invoke(command: string, args: Record<string, unknown> = {}) {
           switch (command) {
             case "example_cached": return true;
+            case "covid_example_cached": return false;
             case "visium_example_cached": return false;
             case "download_example":
+            case "download_covid_example":
             case "download_visium_example":
               commands.push(command);
-              return command === "download_example" ? "C:/cache/pbmc68k.h5ad" : "C:/cache/visium-hne-mouse-brain.h5ad";
+              return command === "download_example" ? "C:/cache/pbmc68k.h5ad" : command === "download_covid_example" ? "C:/cache/covid19-lung.h5ad" : "C:/cache/visium-hne-mouse-brain.h5ad";
             case "open_h5ad": {
               opens.push(args);
               const spatial = String(args.path).includes("visium");
+              const covid = String(args.path).includes("covid19");
               return {
-                id: spatial ? 2 : 1, name: spatial ? "visium.h5ad" : "pbmc68k.h5ad", path: args.path,
+                id: spatial ? 2 : covid ? 3 : 1, name: spatial ? "visium.h5ad" : covid ? "covid19-lung.h5ad" : "pbmc68k.h5ad", path: args.path,
                 cells: 3, genes: 0, bytes: 1024, geneNames: [],
-                projections: spatial ? [] : ["X_tsne"],
-                groupings: [spatial ? "cluster" : "celltype"], hasSpatial: spatial,
+                projections: spatial ? [] : [covid ? "X_UMAP" : "X_tsne"],
+                groupings: spatial ? ["cluster"] : covid ? ["donor_id", "cell_type", "disease"] : ["celltype"], hasSpatial: spatial,
               };
             }
             case "read_projection": {
@@ -315,14 +423,22 @@ test("examples keep independent cache states and open their matching workspaces"
   await page.getByRole("link", { name: "ppBrowser 首页", exact: true }).click();
   await page.getByRole("tab", { name: "示例数据", exact: true }).click();
   await expect(page.getByRole("button", { name: "打开 PBMC68K 示例", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "下载并打开 COVID-19 示例", exact: true }).click();
+  await expect(page).toHaveURL(/#\/explore$/);
+  await expect(page.getByRole("combobox", { name: "投影类型", exact: true })).toHaveText("UMAP");
+  await expect(page.getByRole("combobox", { name: "分群依据", exact: true })).toHaveText("cell_type");
+  await page.getByRole("link", { name: "ppBrowser 首页", exact: true }).click();
+  await page.getByRole("tab", { name: "示例数据", exact: true }).click();
+  await expect(page.getByRole("button", { name: "打开 COVID-19 示例", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "下载并打开 Visium 示例", exact: true }).click();
   await expect(page).toHaveURL(/#\/alignment$/);
   await expect(page.getByText("spatial 已就绪 · 3 个点位", { exact: true })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await page.evaluate(() => (window as Window & { exampleCommands?: string[] }).exampleCommands))
-    .toEqual(["download_example", "download_visium_example"]);
+    .toEqual(["download_example", "download_covid_example", "download_visium_example"]);
   expect(await page.evaluate(() => (window as Window & { exampleOpens?: unknown[] }).exampleOpens)).toEqual([
     { path: "C:/cache/pbmc68k.h5ad", requireSpatial: false },
+    { path: "C:/cache/covid19-lung.h5ad", requireSpatial: false },
     { path: "C:/cache/visium-hne-mouse-brain.h5ad", requireSpatial: true },
   ]);
 });
@@ -362,6 +478,8 @@ for (const { label, route, filename, requireSpatial } of [
     await expect(page.getByText(previous.name, { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "ppBrowser 首页", exact: true }).click();
 
+    await expect(page.getByRole("tab", { name: "示例数据", exact: true })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "最近文件", exact: true }).click();
     const pickerCalls = () => page.evaluate(() => "homePickerCalls" in window ? window.homePickerCalls : []);
     const initialOpen = { path: null, requireSpatial: true };
     const openNewFile = { path: null, requireSpatial };
@@ -462,6 +580,8 @@ test("recent h5ad files open in the chosen workspace and update legacy records",
   const home = page.getByRole("link", { name: "ppBrowser 首页", exact: true });
   const recentTab = page.getByRole("tab", { name: "最近文件", exact: true });
   const section = page.getByRole("button", { name: "section.h5ad，3 个细胞", exact: true });
+  await expect(page.getByRole("tab", { name: "示例数据", exact: true })).toHaveAttribute("aria-selected", "true");
+  await recentTab.click();
   const cells = page.getByRole("button", { name: "cells.h5ad，3 个细胞", exact: true });
   const cellsRow = page.getByRole("row").filter({ has: cells });
   const cellsCount = cellsRow.getByRole("cell", { name: "3", exact: true });
@@ -529,6 +649,7 @@ test("recent h5ad files open in the chosen workspace and update legacy records",
   await expect(page.getByText("section.h5ad", { exact: true })).toBeVisible();
 
   await home.click();
+  await recentTab.click();
   await section.focus();
   await section.press("ArrowDown");
   await expect(openExplore).toBeFocused();
@@ -536,11 +657,13 @@ test("recent h5ad files open in the chosen workspace and update legacy records",
   await expect(page).toHaveURL(/#\/explore$/);
 
   await home.click();
+  await recentTab.click();
   await cells.click();
   await expect(page).toHaveURL(/#\/explore$/);
   await expect(openAlignment).toHaveCount(0);
 
   await home.click();
+  await recentTab.click();
   const legacySpatialPath = "C:/fixtures/legacy-section.h5ad";
   const legacySection = page.getByRole("button", { name: "legacy-section.h5ad，3 个细胞", exact: true });
   await legacySection.hover();
@@ -557,6 +680,7 @@ test("recent h5ad files open in the chosen workspace and update legacy records",
   await expect(page).toHaveURL(/#\/alignment$/);
 
   await home.click();
+  await recentTab.click();
   const legacyCells = page.getByRole("button", { name: "legacy-cells.h5ad，3 个细胞", exact: true });
   await expect(legacyCells.getByText("legacy-cells.h5ad", { exact: true }))
     .toHaveAttribute("title", String.raw`\\fixture-server\samples\legacy-cells.h5ad`);
@@ -589,12 +713,20 @@ test("exactly three routes support direct entry and browser history",async({page
   await page.getByRole("link",{name:"启动细胞探索",exact:true}).click();await expect(page).toHaveURL(/#\/explore$/);
   await expect(nav).toHaveCount(0);
   await expect(page.getByRole("link",{name:"空间对齐",exact:true})).toHaveCount(0);
+  const inspector = page.getByRole("complementary", { name: "着色与筛选", exact: true });
+  await expect(inspector).toBeVisible();
+  await expect(inspector.getByRole("searchbox", { name: "查找分群", exact: true })).toHaveCount(0);
   await expect(page.getByText(/正在准备.*点位/)).toBeHidden();
   await page.goBack();await expect(page).toHaveURL(/#\/$/);
   await page.goBack();await expect(page).toHaveURL(/#\/alignment$/);await expect(page.getByText("给空间点位一个参照",{exact:true})).toBeVisible();
   await page.goForward();
   await page.goForward();await expect(page).toHaveURL(/#\/explore$/);
+  await page.getByRole("button", { name: "查看操作帮助", exact: true }).click();
+  const help = page.getByRole("complementary", { name: "操作帮助", exact: true });
+  await expect(help).toBeVisible();
+  await expect(help.getByText("查看数据结构", { exact: true })).toHaveCount(0);
   await page.getByRole("button",{name:"数据说明",exact:true}).click();await expect(page.getByRole("complementary",{name:"数据说明"})).toBeVisible();await expect(page).toHaveURL(/#\/explore$/);
+  await expect(help).toBeHidden();
   await page.getByRole("button",{name:"关闭数据说明"}).click();
   await page.reload();await expect(page.getByText("先打开一个数据集",{exact:true})).toBeVisible();
   await page.goto("/#/unknown");await expect(page).toHaveURL(/#\/$/);await expect(page.getByRole("link",{name:"启动细胞探索",exact:true})).toBeVisible();
@@ -719,13 +851,13 @@ test("embedded tissue and spots enter alignment at their fitted size", async ({ 
 
   const plot = page.getByTestId("scatter-plot");
   const zoomGroup = page.getByRole("group", { name: "视图缩放", exact: true });
-  const zoomReadout = zoomGroup.getByLabel("视图缩放倍率", { exact: true });
+  const zoomReadout = zoomGroup.getByRole("textbox", { name: "视图缩放倍率", exact: true });
   const readBounds = async () => {
     const [image, stage] = await Promise.all([tissue.boundingBox(), plot.boundingBox()]);
     return { image: image!, stage: stage! };
   };
   const expectFitAt = async (zoom: number) => {
-    await expect(zoomReadout).toHaveText(`${Math.round(zoom * 100)}%`);
+    await expect(zoomReadout).toHaveValue(`${Math.round(zoom * 100)}%`);
     await expect.poll(async () => {
       const { image, stage } = await readBounds();
       const scale = Math.min(stage.width / reference.width, stage.height / reference.height) * .74 * zoom;
@@ -793,6 +925,15 @@ test("embedded tissue and spots enter alignment at their fitted size", async ({ 
   await expectPose();
   await page.setViewportSize(wide);
   expectRestored((await expectFitAt(1.25)).image, enlarged.image);
+  await expectPose();
+  await expectRegisteredSpot();
+
+  await zoomReadout.fill("150");
+  await zoomReadout.press("Tab");
+  await expectFitAt(1.5);
+  await zoomReadout.fill("250");
+  await zoomReadout.press("Escape");
+  await expectFitAt(1.5);
   await expectPose();
   await expectRegisteredSpot();
 });
@@ -956,7 +1097,7 @@ test("desktop save cancellation and saved spatial copy handoff", async ({ page }
   await page.getByRole("button", { name: "打开细胞探索", exact: true }).click();
   await expect(page).toHaveURL(/#\/explore$/);
   await expect(page.getByText("aligned.h5ad", { exact: true })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "投影类型" })).toHaveText("空间坐标");
+  await expect(page.getByRole("combobox", { name: "投影类型" })).toHaveText("spatial");
   await expect(page.getByLabel("空间坐标散点图")).toBeVisible();
   const calls = await page.evaluate(() => (window as unknown as { saveHandoffCalls: { command: string; args: Record<string, unknown> }[] }).saveHandoffCalls);
   expect(calls.filter(call => call.command === "save_aligned_h5ad")).toEqual([
@@ -975,7 +1116,7 @@ test("home, real WebGL point picking, gene colors, and spatial transform export"
   await page.getByRole("link",{name:"启动细胞探索",exact:true}).click();
   await page.getByRole("button",{name:"探索演示数据",exact:true}).click();
   const projectionChoice = page.getByRole("combobox", {name:"投影类型"});
-  await expect(projectionChoice).toHaveText("空间坐标");
+  await expect(projectionChoice).toHaveText("spatial");
   await projectionChoice.click();
   await page.getByRole("option", { name: "UMAP", exact: true }).click();
   await expect(page.locator(".plot-header")).toContainText("100,000 个细胞");
@@ -1031,7 +1172,7 @@ test("home, real WebGL point picking, gene colors, and spatial transform export"
   const alignmentZoom = alignmentArea.getByRole("group", { name: "视图缩放", exact: true });
   const dragMode = alignmentMode.getByRole("button", { name: "拖动点位", exact: true });
   const browseMode = alignmentMode.getByRole("button", { name: "浏览画布", exact: true });
-  const viewZoom = alignmentZoom.getByLabel("视图缩放倍率", { exact: true });
+  const viewZoom = alignmentZoom.getByRole("textbox", { name: "视图缩放倍率", exact: true });
   const zoomOut = alignmentZoom.getByRole("button", { name: "缩小视图", exact: true });
   const zoomIn = alignmentZoom.getByRole("button", { name: "放大视图", exact: true });
   const reset = alignmentZoom.getByRole("button", { name: "重置", exact: true });
@@ -1044,7 +1185,7 @@ test("home, real WebGL point picking, gene colors, and spatial transform export"
   await expect(browseMode).toBeVisible();
   await expect(zoomOut).toBeEnabled();
   await expect(zoomIn).toBeEnabled();
-  await expect(viewZoom).toHaveText("100%");
+  await expect(viewZoom).toHaveValue("100%");
   await expect(reset).toBeVisible();
   await expect(alignmentZoom.locator('button[aria-label="放大视图"] + button')).toHaveAccessibleName("重置");
   const glassCard = alignmentArea.locator(".alignment-tools.glass-surface");
@@ -1250,7 +1391,7 @@ test("home, real WebGL point picking, gene colors, and spatial transform export"
   await page.mouse.move(viewport.x + viewport.width * .5, viewport.y + viewport.height * .5);
   await page.mouse.wheel(0, -120);
   await expect(pointScale).not.toHaveValue(initialScale);
-  await expect(viewZoom).toHaveText("100%");
+  await expect(viewZoom).toHaveValue("100%");
   const alignedScale = await pointScale.inputValue();
   await expect(pointCanvas).toHaveCSS("transform", "none");
   const [alignedX, alignedY] = await Promise.all([xPosition.inputValue(), yPosition.inputValue()]);
@@ -1260,13 +1401,13 @@ test("home, real WebGL point picking, gene colors, and spatial transform export"
   expect(Math.abs(fittedTissue.y + fittedTissue.height / 2 - (viewport.y + viewport.height / 2)))
     .toBeLessThanOrEqual(1);
   await zoomIn.click();
-  await expect(viewZoom).toHaveText("125%");
+  await expect(viewZoom).toHaveValue("125%");
   await expect.poll(async () => {
     const zoomedTissue = await tissue.boundingBox();
     return !!zoomedTissue && zoomedTissue.width > fittedTissue.width && zoomedTissue.height > fittedTissue.height;
   }).toBe(true);
   await zoomOut.click();
-  await expect(viewZoom).toHaveText("100%");
+  await expect(viewZoom).toHaveValue("100%");
   await expect(pointScale).toHaveValue(alignedScale);
   await expect(xPosition).toHaveValue(alignedX);
   await expect(yPosition).toHaveValue(alignedY);
@@ -1275,15 +1416,15 @@ test("home, real WebGL point picking, gene colors, and spatial transform export"
   await browseMode.click();
   await page.mouse.move(viewport.x + viewport.width * .5, viewport.y + viewport.height * .5);
   await page.mouse.wheel(0, -120);
-  await expect(viewZoom).not.toHaveText("100%");
+  await expect(viewZoom).not.toHaveValue("100%");
   await expect(pointScale).toHaveValue(alignedScale);
-  const zoomed = await viewZoom.innerText();
+  const zoomed = await viewZoom.inputValue();
   const color = page.getByRole("combobox", { name: "点位着色字段" });
   await color.click();
   await page.getByRole("option", { name: "统一颜色", exact: true }).click();
   await expect(color).toHaveText("统一颜色");
   await expect(page.getByText(/正在准备.*点位/)).toBeHidden();
-  await expect(viewZoom).toHaveText(zoomed);
+  await expect(viewZoom).toHaveValue(zoomed);
   await color.click();
   await page.getByRole("option", { name: "细胞类型", exact: true }).click();
   await expect(page.getByText(/正在准备.*点位/)).toBeHidden();
@@ -1295,9 +1436,9 @@ test("home, real WebGL point picking, gene colors, and spatial transform export"
   const exported=JSON.parse(json);expect(exported.transform.rotation).toBe(30);expect(exported.transform.flipX).toBe(true);expect(exported.matrix).toHaveLength(3);expect(exported.referenceImage.width).toBe(1000);
   expect(exported.matrix[0][0] * exported.matrix[1][1] - exported.matrix[0][1] * exported.matrix[1][0]).toBeLessThan(0);
 
-  await expect(viewZoom).toHaveText(zoomed);
+  await expect(viewZoom).toHaveValue(zoomed);
   await reset.click();
-  await expect(viewZoom).toHaveText("100%");
+  await expect(viewZoom).toHaveValue("100%");
   await expect(xPosition).toHaveValue("0");
   await expect(yPosition).toHaveValue("0");
   await expect(rotation).toHaveValue("0");
@@ -1379,7 +1520,7 @@ test("one million points retain picking, zoom, pan and selection",async({page})=
   await page.goto("/");
   await page.getByRole("link",{name:"启动细胞探索",exact:true}).click();
   const projectionChoice = page.getByRole("combobox", { name: "投影类型" });
-  await expect(projectionChoice).toHaveText("空间坐标");
+  await expect(projectionChoice).toHaveText("spatial");
   await projectionChoice.click();
   await page.getByRole("option", { name: "UMAP", exact: true }).click();
   await expect(page.locator(".plot-header")).toContainText("1,000,000 个细胞");

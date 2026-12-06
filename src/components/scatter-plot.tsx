@@ -1,18 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import createScatterplot, { createRenderer } from "regl-scatterplot";
 import { scaleLinear, type ScaleLinear } from "d3-scale";
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { PlotToolbar, type PlotMode } from "./plot-toolbar";
 import { cellName } from "@/lib/api";
 import { alignmentPalettes, colorRamp } from "@/lib/alignment-colors";
-import { colors, fitTissueImage, identity, normalized, previewMatrix, spatialMarkerSize, type Dataset, type Projection, type TissueImage, type Transform } from "@/lib/data";
+import { categoricalColors } from "@/lib/categorical-colors";
+import { fitTissueImage, identity, normalized, previewMatrix, spatialMarkerSize, type Dataset, type Projection, type TissueImage, type Transform } from "@/lib/data";
 import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
 
 type Scatter = ReturnType<typeof createScatterplot>;
 // 1.16 ships actionKeyMap at runtime but its Properties declaration still lists keyMap.
-type ScatterOptions=NonNullable<Parameters<typeof createScatterplot>[0]>&{actionKeyMap:{lasso?:"shift";merge?:"meta"}};
+type ScatterOptions=NonNullable<Parameters<typeof createScatterplot>[0]>&{actionKeyMap:{lasso?:"shift";merge?:"shift"}};
 export interface PlotViewZoomControl {
   setZoom: (zoom: number) => void;
   reset: () => void;
@@ -24,7 +25,7 @@ export interface PlotProps {
   pointColors?: string[];
   alignment?: Transform; drafting?:boolean; dragPoints?:boolean;
   onDraft?:(t:Transform)=>void; onCommit?:()=>void; onBegin?:()=>void;
-  onSelectRows?: (rows: Uint32Array) => void; compact?:boolean;
+  onSelectRows?: (rows: Uint32Array, reason?: "deselect") => void; compact?:boolean;
   toolbarHost?: HTMLDivElement | null;
   selectionTools?: boolean;
   hideAxisTicks?: boolean;
@@ -53,6 +54,8 @@ interface PlotColors extends ColorSource {
 }
 const unaligned = identity();
 const emptySelection = new Uint32Array();
+const minTissueZoom = 0.25;
+const maxTissueZoom = 16;
 const expressionPalette = {
   light: colorRamp(["#e2ebe5", "#146e4e"], [0, 100]),
   dark: colorRamp(["#304d45", "#a1e4b2"], [0, 100]),
@@ -70,15 +73,14 @@ function plotAppearance() {
 
 function pointPalette({ data, values, image, pointColors }: ColorSource) {
   if (values) return pointColors?.length ? pointColors : expressionPalette.light;
-  const fallback = image ? alignmentPalettes.clear : colors;
+  const fallback = image ? alignmentPalettes.clear : categoricalColors;
   return Array.from({ length: Math.max(1, data.categories.length) }, (_, index) =>
-    pointColors?.[index] ?? fallback[index % fallback.length],
+    pointColors?.[index] ?? fallback[index],
   );
 }
 
 function tooltipColor(frame: PlotColors, index: number) {
   const category = frame.data.codes[index];
-  if (!frame.image && !frame.pointColors?.length) return colors[category % colors.length];
   if (!frame.values) return frame.palette[category] ?? frame.palette[0];
   const value = frame.values[frame.data.rows[index]];
   const unit = frame.range > 0 && Number.isFinite(value) ? (value - frame.min) / frame.range : 0;
@@ -109,6 +111,18 @@ function resetPlotView(instance: Scatter, cameraZoom: number, domains: PlotDomai
   instance.redraw();
 }
 
+function zoomPlotView(instance: Scatter, scale: number) {
+  const distance = 1 / scale;
+  if (!Number.isFinite(distance) || distance <= 0) return;
+  const camera = instance.get("camera");
+  camera.lookAt(camera.target, distance, camera.rotation);
+  instance.redraw();
+}
+
+function limitTissueScale(scale: number, fittedScale: number) {
+  return Math.min(maxTissueZoom * fittedScale, Math.max(minTissueZoom * fittedScale, scale));
+}
+
 function applyPreview(canvas: HTMLCanvasElement, view: Axes, committed: Transform, target?: Transform) {
   const { x, y } = view;
   canvas.style.transform = !target || committed === target ? "none"
@@ -135,6 +149,7 @@ export function ScatterPlot(props:PlotProps){
   const [ready,setReady]=useState(0),[hasPainted,setHasPainted]=useState(false),[error,setError]=useState("");
   const [hover,setHover]=useState<Hover|null>(null),[axes,setAxes]=useState<Axes|null>(null);
   const [mode,setMode]=useState<PlotMode>("panZoom"),[selected,setSelected]=useState(0);
+  const [zoomPercent, setZoomPercent] = useState(100);
   const drag=useRef<{x:number;y:number;t:Transform;sx:number;sy:number}|null>(null);
   const pointer=useRef({px:0,py:0});
   const hoverPaused = useRef(false);
@@ -145,6 +160,22 @@ export function ScatterPlot(props:PlotProps){
   const pointsHidden = !hasPoints || (pointSize !== undefined && pointSize <= 0) || opacity <= 0;
   const drawing = !hasPainted && hasPoints;
   const handlesAlignmentWheel = !!props.onAlignmentWheel;
+  const handlesTissueWheel = !!props.image && !handlesAlignmentWheel;
+
+  const clearSelection = useCallback(() => {
+    plot.current?.deselect({ preventEvent: true });
+    setSelected(0);
+    latest.current.onSelectRows?.(emptySelection, "deselect");
+  }, []);
+
+  useEffect(() => {
+    if (props.selectionTools === false) return;
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "Escape") clearSelection();
+    };
+    window.addEventListener("keyup", handleKeyUp);
+    return () => window.removeEventListener("keyup", handleKeyUp);
+  }, [clearSelection, props.selectionTools]);
 
   useLayoutEffect(()=>{
     alive.current=true;
@@ -198,10 +229,10 @@ export function ScatterPlot(props:PlotProps){
       if (initial.image) initial.onImageFitScale?.(fit.scale);
       const canSelect = initial.selectionTools !== false;
       const options:ScatterOptions={canvas:targetCanvas,renderer:plotRenderer,width,height,
-        pointSize:renderedPointSize(initial, initial.alignment ?? unaligned, fit),pointColor:colors,colorBy:"valueA",opacity:.8,
-        pointSizeSelected:2,pointOutlineWidth:canSelect ? .75 : 1,pointScaleMode:latest.current.scalePointsWithZoom?"linear":"constant",deselectOnDblClick:true,deselectOnEscape:true,
+        pointSize:renderedPointSize(initial, initial.alignment ?? unaligned, fit),pointColor:[categoricalColors[0]],colorBy:"valueA",opacity:.8,
+        pointSizeSelected:2,pointOutlineWidth:canSelect ? .75 : 1,pointScaleMode:latest.current.scalePointsWithZoom?"linear":"constant",deselectOnDblClick:false,deselectOnEscape:false,
         opacityInactiveScale: canSelect ? .6 : 1,
-        actionKeyMap:canSelect ? {lasso:"shift",merge:"meta"} : {},
+        actionKeyMap:canSelect ? {lasso:"shift",merge:"shift"} : {},
         ...plotAppearance(), spatialIndexUseWorker:true};
       const instance=createScatterplot(options);
       plot.current=instance;
@@ -210,6 +241,7 @@ export function ScatterPlot(props:PlotProps){
       let rendered = false;
       let firstFrame = true;
       let visibleColors: PlotColors | null = null;
+      let selectingRegion = false;
       const render = plotRenderer.render;
       plotRenderer.render = (draw, target) => {
         if (resizeRevision !== appliedResize) return;
@@ -243,6 +275,7 @@ export function ScatterPlot(props:PlotProps){
         const validZoom = Number.isFinite(zoom) && zoom > 0;
         if (validZoom && zoom !== reportedZoom) {
           reportedZoom = zoom;
+          if (latest.current.toolbarHost) setZoomPercent(Math.round(zoom * 100));
           onViewZoom?.(zoom);
         }
         const x = instance.get("xScale") as ScaleLinear<number, number> | undefined;
@@ -282,6 +315,7 @@ export function ScatterPlot(props:PlotProps){
         }).catch(()=>{});
       });
       instance.subscribe("pointOut",()=>{hoverId.current++;setHover(null);});
+      instance.subscribe("lassoStart", () => { selectingRegion = true; });
       instance.subscribe("select", ({points}) => {
         if (latest.current.selectionTools === false) {
           instance.deselect();
@@ -289,16 +323,20 @@ export function ScatterPlot(props:PlotProps){
         }
         if (!visibleColors || pendingFrame.current) return;
         setSelected(points.length);
-        latest.current.onSelectRows?.(emptySelection);
+        if (!selectingRegion) latest.current.onSelectRows?.(emptySelection);
       });
       instance.subscribe("lassoEnd", () => {
+        selectingRegion = false;
         if (!visibleColors || pendingFrame.current || latest.current.selectionTools === false) return;
         const rows = visibleColors.data.rows;
         const points = instance.get("selectedPoints");
         setSelected(points.length);
         latest.current.onSelectRows?.(Uint32Array.from(points, point => rows[point]));
       });
-      instance.subscribe("deselect",()=>{setSelected(0);latest.current.onSelectRows?.(emptySelection);});
+      instance.subscribe("deselect", () => {
+        setSelected(0);
+        latest.current.onSelectRows?.(emptySelection, "deselect");
+      });
       setReady(v=>v+1);
     };
 
@@ -402,6 +440,48 @@ export function ScatterPlot(props:PlotProps){
     return () => element.removeEventListener("wheel", handleWheel, true);
   }, [handlesAlignmentWheel]);
 
+  useEffect(() => {
+    const element = root.current;
+    if (!element || !handlesTissueWheel) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      const { image } = latest.current;
+      const instance = plot.current;
+      const view = scales.current;
+      const delta = event.deltaY || event.deltaX;
+      if (!image || !instance || !view || !delta) return;
+
+      const bounds = element.getBoundingClientRect();
+      const { width, height } = bounds;
+      if (!width || !height) return;
+      const left = Math.max(0, view.x(0));
+      const right = Math.min(width, view.x(image.width));
+      const top = Math.max(0, view.y(0));
+      const bottom = Math.min(height, view.y(image.height));
+      const x = event.clientX - bounds.left;
+      const y = event.clientY - bounds.top;
+      const withinTissue = x >= left && x <= right && y >= top && y <= bottom;
+      const tissueVisible = left < right && top < bottom;
+      // A pivot in the blank margin can push the entire tissue out on zoom-in.
+      const pivotX = withinTissue ? x : tissueVisible ? (left + right) / 2 : width / 2;
+      const pivotY = withinTissue ? y : tissueVisible ? (top + bottom) / 2 : height / 2;
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+        ? height : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 12 : 1;
+      const camera = instance.get("camera");
+      const currentScale = camera.scaling[0];
+      const nextScale = limitTissueScale(currentScale * Math.exp(-delta * unit / height), cameraFit.current);
+
+      event.preventDefault();
+      event.stopPropagation();
+      const factor = nextScale / currentScale;
+      camera.scale([factor, factor], [(2 * pivotX - width) / height, 1 - 2 * pivotY / height]);
+      instance.redraw();
+    };
+
+    element.addEventListener("wheel", handleWheel, { capture: true, passive: false });
+    return () => element.removeEventListener("wheel", handleWheel, true);
+  }, [handlesTissueWheel]);
+
   useEffect(()=>{
     const instance=plot.current;if(!ready||!instance||props.drafting)return;
     const ticket=++generation.current;setError("");setHover(null);hoverId.current++;
@@ -499,11 +579,7 @@ export function ScatterPlot(props:PlotProps){
     if (!ready || !publish || !instance) return;
     publish({
       setZoom: (zoom) => {
-        const distance = 1 / (zoom * cameraFit.current);
-        if (plot.current !== instance || !Number.isFinite(distance) || distance <= 0) return;
-        const camera = instance.get("camera");
-        camera.lookAt(camera.target, distance, camera.rotation);
-        instance.redraw();
+        if (plot.current === instance) zoomPlotView(instance, zoom * cameraFit.current);
       },
       reset: () => {
         if (plot.current !== instance) return;
@@ -546,8 +622,18 @@ export function ScatterPlot(props:PlotProps){
   const zoom = (factor: number) => {
     const instance = plot.current;
     const camera = instance?.get("camera");
-    if (camera) camera.lookAt(camera.target, camera.distance[0] * factor, camera.rotation);
+    if (camera) {
+      const distance = handlesTissueWheel
+        ? 1 / limitTissueScale(camera.scaling[0] / factor, cameraFit.current) : camera.distance[0] * factor;
+      camera.lookAt(camera.target, distance, camera.rotation);
+    }
     instance?.redraw();
+  };
+  const zoomToPercent = (percent: number) => {
+    const instance = plot.current;
+    if (!instance) return;
+    const scale = percent / 100 * cameraFit.current;
+    zoomPlotView(instance, handlesTissueWheel ? limitTissueScale(scale, cameraFit.current) : scale);
   };
 
   return <>
@@ -555,9 +641,11 @@ export function ScatterPlot(props:PlotProps){
       <PlotToolbar
         mode={mode}
         onModeChange={setMode}
-        onClear={() => plot.current?.deselect()}
+        onClear={clearSelection}
         onZoom={zoom}
-        onFit={() => { plot.current?.reset(); plot.current?.redraw(); }}
+        onZoomPercentChange={zoomToPercent}
+        zoomPercent={zoomPercent}
+        onFit={() => { if (plot.current) resetPlotView(plot.current, cameraFit.current, domains.current); }}
         busy={drawing}
         disabled={!ready || drawing || !!error || !props.data.x.length}
         selectionTools={props.selectionTools !== false}
@@ -578,6 +666,7 @@ export function ScatterPlot(props:PlotProps){
     {props.image&&<img ref={tissue} className="tissue-layer" draggable={false} alt="组织切片参考图" src={props.image.url} style={{width:props.image.width,height:props.image.height,opacity:props.imageOpacity??1}}/>}
     <canvas ref={canvas} aria-label={props.image?"空间点位与组织切片叠加图":props.data.key==="spatial"?"空间坐标散点图":"细胞降维散点图"}
       className={cn("scatter-canvas",props.dragPoints&&"drag-points")}
+      onDoubleClick={props.selectionTools === false ? undefined : clearSelection}
       data-x-domain={axes ? JSON.stringify(axes.x.domain()) : undefined}
       data-y-domain={axes ? JSON.stringify(axes.y.domain()) : undefined}
       data-x-range={axes ? JSON.stringify(axes.x.range()) : undefined}
@@ -589,7 +678,6 @@ export function ScatterPlot(props:PlotProps){
       <span className="axis-name-x">{props.data.key==="spatial"?"空间 X":`${props.data.key.replace(/^X_/,"").toUpperCase()} 1`}</span>
       <span className="axis-name-y">{props.data.key==="spatial"?"空间 Y":`${props.data.key.replace(/^X_/,"").toUpperCase()} 2`}</span>
     </div>}
-    {selected>0&&<div className="selection-badge" role="status"><Check size={12} aria-hidden="true"/>{selected.toLocaleString()} 个细胞已选</div>}
     {hp&&!props.drafting&&<div className="point-tooltip" data-testid="point-tooltip" style={{left:Math.min((hp.px||root.current!.clientWidth/2)+16,root.current!.clientWidth-240),top:Math.min((hp.py||root.current!.clientHeight/2)+16,root.current!.clientHeight-150)}}>
       <strong>{hp.name}</strong><span><i style={{background:paintedColors ? tooltipColor(paintedColors, hp.index) : undefined}}/>{category?.name}</span>
       <small>X {props.data.x[hp.index].toFixed(3)} <b>·</b> Y {props.data.y[hp.index].toFixed(3)}</small>

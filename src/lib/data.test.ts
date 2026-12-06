@@ -1,7 +1,20 @@
 import { describe,it,expect } from "vitest";
-import { alignmentPivot, decodeProjection, identity, initialImageAlignment, matrix, normalized, previewMatrix, alignmentDocument, spatialMarkerSize, storedSpatialTransform, transformAt } from "./data";
+import { alignmentPivot, decodeProjection, filePathLabel, identity, initialImageAlignment, matrix, normalized, previewMatrix, alignmentDocument, spatialMarkerSize, storedSpatialTransform, transformAt } from "./data";
 import { demoDataset,demoProjection } from "./demo";
 import { colorExtent, colorRamp } from "./alignment-colors";
+
+describe("file path labels", () => {
+  it("uses conventional Windows syntax for drive and network paths", () => {
+    expect(filePathLabel(String.raw`\\?\C:\data\sample.h5ad`)).toBe(String.raw`C:\data\sample.h5ad`);
+    expect(filePathLabel(String.raw`\\?\UNC\host\data\sample.h5ad`)).toBe(String.raw`\\host\data\sample.h5ad`);
+  });
+
+  it("preserves other path formats", () => {
+    const volume = String.raw`\\?\Volume{sample}\sample.h5ad`;
+    expect(filePathLabel(volume)).toBe(volume);
+    expect(filePathLabel("/Users/example/sample.h5ad")).toBe("/Users/example/sample.h5ad");
+  });
+});
 
 describe("alignment geometry",()=>{
   it("exports the same clockwise pixel matrix used by normalized rendering",()=>{

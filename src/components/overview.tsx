@@ -1,6 +1,6 @@
 import { Check, Copy, FileJson2, FolderOpen, HardDrive, Layers2, MapPin, Table2 } from "lucide-react";
 import { Button } from "./ui/button";
-import { bytes, number } from "@/lib/data";
+import { bytes, filePathLabel, number } from "@/lib/data";
 import type { Workspace } from "@/hooks/use-workspace";
 
 export function Overview({ w, onExplore }: { w: Workspace; onExplore?: () => void }) {
@@ -47,7 +47,7 @@ export function Overview({ w, onExplore }: { w: Workspace; onExplore?: () => voi
               ><Copy /></Button>
             )}
           </div>
-          {!dataset.demo && <code className="file-path">{dataset.path}</code>}
+          {!dataset.demo && <code className="file-path">{filePathLabel(dataset.path)}</code>}
           <div className="dataset-stats">
             <div><strong>{number(dataset.cells)}</strong><span>细胞</span></div>
             <div><strong>{number(dataset.genes)}</strong><span>基因</span></div>

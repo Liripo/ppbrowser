@@ -55,10 +55,18 @@ export function storedSpatialTransform(transform: Transform, image: TissueImage)
     scale: transform.scale / imageScale,
   };
 }
-export const colors = ["#468e7b","#8073b8","#d7a34e","#5a91bf","#ce7d87","#85a954","#b482b2","#4babb1","#bc8155","#8297ac","#bb617d","#929a47"];
 export const number = (n: number) => n.toLocaleString("en-US");
 export const title = (key: string) => ({X_umap:"UMAP",X_tsne:"t-SNE",X_pca:"PCA",cell_type:"细胞类型",celltype:"细胞类型",bulk_labels:"细胞类型",leiden:"Leiden",louvain:"Louvain",spatial:"空间坐标"})[key] || key.replace(/^X_/,"");
 export const bytes = (n:number) => n ? n < 1024**3 ? `${(n/1024**2).toFixed(1)} MB` : `${(n/1024**3).toFixed(2)} GB` : "合成数据";
+
+export function filePathLabel(path: string) {
+  const prefix = "\\\\?\\";
+  if (!path.startsWith(prefix)) return path;
+
+  const suffix = path.slice(prefix.length);
+  if (/^UNC\\/i.test(suffix)) return "\\\\" + suffix.slice(4);
+  return /^[a-z]:\\/i.test(suffix) ? suffix : path;
+}
 
 export function decodeProjection(buffer: ArrayBuffer, key: string): Projection {
   if(buffer.byteLength<16) throw new Error("坐标数据包不完整");

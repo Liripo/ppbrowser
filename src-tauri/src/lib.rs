@@ -31,9 +31,15 @@ async fn visium_example_cached() -> Result<bool, String> {
     cached_example(example::is_visium_cached).await
 }
 
+#[tauri::command]
+async fn covid_example_cached() -> Result<bool, String> {
+    cached_example(example::is_covid_cached).await
+}
+
 enum PublicExample {
     Pbmc,
     Visium,
+    Covid,
 }
 
 async fn download_public_example(
@@ -51,6 +57,7 @@ async fn download_public_example(
         let path = match dataset {
             PublicExample::Pbmc => example::download(&root, progress),
             PublicExample::Visium => example::download_visium(&root, progress),
+            PublicExample::Covid => example::download_covid(&root, progress),
         }?;
         Ok(path.to_string_lossy().into_owned())
     })
@@ -70,6 +77,13 @@ async fn download_visium_example(
     on_progress: tauri::ipc::Channel<example::Progress>,
 ) -> Result<String, String> {
     download_public_example(on_progress, PublicExample::Visium).await
+}
+
+#[tauri::command]
+async fn download_covid_example(
+    on_progress: tauri::ipc::Channel<example::Progress>,
+) -> Result<String, String> {
+    download_public_example(on_progress, PublicExample::Covid).await
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -488,7 +502,9 @@ pub fn run() {
             example_cached,
             download_example,
             visium_example_cached,
-            download_visium_example
+            download_visium_example,
+            covid_example_cached,
+            download_covid_example
         ])
         .run(tauri::generate_context!())
         .expect("无法启动 ppBrowser");

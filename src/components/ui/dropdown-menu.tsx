@@ -6,17 +6,22 @@ const DropdownMenu = Primitive.Root;
 const DropdownMenuTrigger = Primitive.Trigger;
 
 type DropdownMenuContentProps = ComponentProps<typeof Primitive.Content> & {
+  surface?: "glass" | "plain";
   // Radix forwards this to Menu.Content at runtime but omits it from the dropdown type.
   onOpenAutoFocus?: (event: Event) => void;
 };
 
-function DropdownMenuContent({ className, sideOffset = 8, ...props }: DropdownMenuContentProps) {
+function DropdownMenuContent({ className, sideOffset = 8, surface = "glass", ...props }: DropdownMenuContentProps) {
   return (
     <Primitive.Portal>
       <Primitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
-        className={cn("glass-surface z-50 min-w-44 rounded-xl border p-1.5 text-sm text-popover-foreground", className)}
+        className={cn(
+          "z-50 border text-sm text-popover-foreground",
+          surface === "plain" ? "min-w-32 rounded-md border-border bg-popover p-1 shadow-md" : "glass-surface min-w-44 rounded-xl p-1.5",
+          className,
+        )}
         {...props}
       />
     </Primitive.Portal>

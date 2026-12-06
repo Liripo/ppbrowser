@@ -11,6 +11,14 @@ interface EditorActions {
   onReset: () => void;
 }
 
+interface ColorRampRangeProps {
+  colors: ColorRampStops;
+  range: [number, number];
+  domain: [number, number] | null;
+  disabled?: boolean;
+  onRangeChange: (range: [number, number]) => void;
+}
+
 export type AlignmentColorEditorProps = EditorActions & (
   | {
     kind: "groups";
@@ -18,14 +26,11 @@ export type AlignmentColorEditorProps = EditorActions & (
     onGroupColor: (index: number, color: string) => void;
     onPreset: (preset: "clear" | "soft") => void;
   }
-  | {
+  | (ColorRampRangeProps & {
     kind: "ramp";
-    colors: ColorRampStops;
-    range: [number, number];
-    domain: [number, number] | null;
+    hideRange?: boolean;
     onColorsChange: (colors: [string, string]) => void;
-    onRangeChange: (range: [number, number]) => void;
-  }
+  })
 );
 
 const formatValue = new Intl.NumberFormat("zh-CN", { maximumSignificantDigits: 5 });
@@ -54,16 +59,48 @@ function ColorField({ name, label, color, disabled, onColor }: {
   );
 }
 
-function RampEditor({ colors, range, domain, onColorsChange, onRangeChange, disabled }:
-  Extract<AlignmentColorEditorProps, { kind: "ramp" }>) {
-  const lowColor = colors[0];
-  const highColor = colors[colors.length - 1];
+export function ColorRampRange({ colors, range, domain, onRangeChange, disabled, inline = false }:
+  ColorRampRangeProps & { inline?: boolean }) {
   const displayValue = (percent: number) => {
     if (!domain) return `${percent}%`;
     const fraction = percent / 100;
     return formatValue.format(domain[0] * (1 - fraction) + domain[1] * fraction);
   };
 
+  return (
+    <div className={inline ? "alignment-color-range alignment-color-range-inline" : "alignment-color-range"}
+      role="group" aria-label={inline ? "连续色阶" : "配色显示范围"}>
+      {!inline && <div className="alignment-color-range-heading">
+        <span>显示范围</span>
+        <span>{displayValue(range[0])} – {displayValue(range[1])}</span>
+      </div>}
+      <RangeSlider.Root
+        className="alignment-color-slider"
+        min={0}
+        max={100}
+        minStepsBetweenThumbs={1}
+        value={range}
+        disabled={disabled || !domain}
+        onValueChange={([low, high]) => onRangeChange([low, high])}
+      >
+        <RangeSlider.Track className="alignment-color-track">
+          <RangeSlider.Range className="alignment-color-track-range"
+            style={{ backgroundImage: rampGradient(colors) }} />
+        </RangeSlider.Track>
+        <RangeSlider.Thumb className="alignment-color-thumb" aria-label="配色范围下限" aria-valuetext={displayValue(range[0])} />
+        <RangeSlider.Thumb className="alignment-color-thumb" aria-label="配色范围上限" aria-valuetext={displayValue(range[1])} />
+      </RangeSlider.Root>
+      <div className="alignment-color-ticks" aria-hidden="true">
+        {(inline ? range : [0, 50, 100]).map((tick) => <span key={tick}>{displayValue(tick)}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function RampEditor(props: Extract<AlignmentColorEditorProps, { kind: "ramp" }>) {
+  const { colors, onColorsChange, disabled, hideRange } = props;
+  const lowColor = colors[0];
+  const highColor = colors[colors.length - 1];
   return (
     <>
       <div className="alignment-color-endpoints">
@@ -72,31 +109,7 @@ function RampEditor({ colors, range, domain, onColorsChange, onRangeChange, disa
         <ColorField name="高值颜色" label="高值颜色" color={highColor} disabled={disabled}
           onColor={(color) => onColorsChange([lowColor, color])} />
       </div>
-      <div className="alignment-color-range" role="group" aria-label="配色显示范围">
-        <div className="alignment-color-range-heading">
-          <span>显示范围</span>
-          <span>{displayValue(range[0])} – {displayValue(range[1])}</span>
-        </div>
-        <RangeSlider.Root
-          className="alignment-color-slider"
-          min={0}
-          max={100}
-          minStepsBetweenThumbs={1}
-          value={range}
-          disabled={disabled || !domain}
-          onValueChange={([low, high]) => onRangeChange([low, high])}
-        >
-          <RangeSlider.Track className="alignment-color-track">
-            <RangeSlider.Range className="alignment-color-track-range"
-              style={{ backgroundImage: rampGradient(colors) }} />
-          </RangeSlider.Track>
-          <RangeSlider.Thumb className="alignment-color-thumb" aria-label="配色范围下限" aria-valuetext={displayValue(range[0])} />
-          <RangeSlider.Thumb className="alignment-color-thumb" aria-label="配色范围上限" aria-valuetext={displayValue(range[1])} />
-        </RangeSlider.Root>
-        <div className="alignment-color-ticks" aria-hidden="true">
-          {[0, 50, 100].map((tick) => <span key={tick}>{displayValue(tick)}</span>)}
-        </div>
-      </div>
+      {!hideRange && <ColorRampRange {...props} />}
     </>
   );
 }

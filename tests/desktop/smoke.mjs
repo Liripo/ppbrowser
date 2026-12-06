@@ -38,7 +38,7 @@ try {
     await recentFixture.press('Enter');
     await page.getByRole('menuitem',{name:'细胞探索',exact:true}).click();
     const projectionChoice=page.getByRole('combobox',{name:'投影类型',exact:true});
-    await projectionChoice.filter({hasText:'空间坐标'}).waitFor();
+    await projectionChoice.filter({hasText:/^spatial$/}).waitFor();
     await projectionChoice.click();
     await page.getByRole('option',{name:'UMAP',exact:true}).click();
     await page.getByText(/正在准备.*点位/).waitFor({state:'hidden',timeout:30_000});

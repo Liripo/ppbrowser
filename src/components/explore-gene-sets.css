@@ -4,7 +4,14 @@
   border-top: 1px solid var(--border);
 }
 
-.ppbrowser-set-panel > h3,
+.ppbrowser-set-heading {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ppbrowser-set-heading h3,
 .ppbrowser-set-editor h3 {
   margin: 0;
   color: var(--foreground);
@@ -12,12 +19,16 @@
   font-weight: 650;
 }
 
+.ppbrowser-set-heading > button {
+  color: var(--muted-foreground);
+}
+
 .ppbrowser-set-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 6px;
-  margin-block-start: 8px;
+  margin-block-start: 5px;
 }
 
 .ppbrowser-set-toolbar .ppbrowser-set-select[data-slot="select-trigger"] {
@@ -25,6 +36,7 @@
 }
 
 .ppbrowser-set-select[data-slot="select-trigger"],
+.ppbrowser-set-rename [data-slot="input"],
 .ppbrowser-set-new[data-slot="button"] {
   min-width: 0;
   height: 34px;
@@ -33,6 +45,12 @@
   background: var(--card);
   box-shadow: none;
   font-size: 12px;
+}
+
+.ppbrowser-set-rename {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
 }
 
 .ppbrowser-set-select [data-slot="select-value"] {
@@ -70,21 +88,6 @@
   background: var(--card);
 }
 
-.ppbrowser-set-current-name {
-  display: grid;
-  grid-template-columns: 2.3em minmax(0, 1fr);
-  align-items: center;
-  gap: 7px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-
-.ppbrowser-set-current-name [data-slot="input"] {
-  height: 30px;
-  padding-inline: 7px;
-  font-size: 12px;
-}
-
 .ppbrowser-set-members {
   display: grid;
   max-height: 144px;
@@ -92,10 +95,6 @@
   overflow: auto;
   padding: 0;
   overscroll-behavior: contain;
-}
-
-.ppbrowser-set-members:empty {
-  display: none;
 }
 
 .ppbrowser-set-members > li {
@@ -132,6 +131,11 @@
   margin: 0;
   color: var(--muted-foreground);
   font-size: 12px;
+}
+
+.ppbrowser-set-member-empty {
+  margin-block-start: 9px;
+  padding-inline: 8px;
 }
 
 .ppbrowser-set-pages {

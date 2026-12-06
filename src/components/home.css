@@ -116,7 +116,7 @@ body:has(.landing-shell) {
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   align-items: center;
   gap: clamp(24px, 3vw, 44px);
-  height: clamp(236px, calc(100dvh - 414px), 490px);
+  height: clamp(236px, calc(100dvh - 494px), 490px);
   margin-bottom: 14px;
 }
 
@@ -313,9 +313,9 @@ body:has(.landing-shell) {
   color: var(--primary);
 }
 
-.home-tabs-toolbar [data-slot="tabs-trigger"]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+.home-tabs-toolbar [data-slot="tabs-trigger"]:focus {
+  outline: none;
+  border-color: transparent;
   box-shadow: none;
 }
 
@@ -543,11 +543,12 @@ body:has(.landing-shell) {
   align-self: center;
   justify-self: end;
   inline-size: 132px;
+  block-size: 30px;
 }
 
 .home-example-actions [data-slot="button"] {
   inline-size: 100%;
-  height: 30px;
+  block-size: 100%;
   border-radius: 8px;
   box-shadow: none;
   font-size: 13px;

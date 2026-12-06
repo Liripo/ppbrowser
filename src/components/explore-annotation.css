@@ -54,6 +54,17 @@
   font-weight: 650;
 }
 
+.explore-annotation-selection-count {
+  margin-inline-start: auto;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .explore-annotation-count,
 .explore-annotation-draft,
 .explore-annotation-dialog p {
@@ -76,34 +87,78 @@
 }
 
 .explore-annotation-name-field {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px;
+  align-items: center;
+  border-bottom: 1px solid var(--input);
   margin-bottom: 4px;
 }
 
-.explore-annotation-name-field:has(> button) > input {
-  padding-inline-end: 36px;
+.explore-annotation-name-field:is(:focus-within, :has([aria-expanded="true"])) {
+  border-bottom-color: var(--ring);
+  box-shadow: 0 1px 0 var(--ring);
 }
 
-.explore-annotation-name-field > button {
-  position: absolute;
-  inset-inline-end: 5px;
-  inset-block: 0;
-  margin-block: auto;
+.explore-annotation-name-field [data-slot="input"] {
+  min-width: 0;
+  height: 36px;
+  padding-inline: 1px 6px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.explore-annotation-name-field input::placeholder {
+  color: revert;
+  opacity: revert;
+}
+
+.explore-annotation-name-trigger[data-slot="button"] {
+  inline-size: 38px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
   color: var(--muted-foreground);
+  box-shadow: none;
+}
+
+.explore-annotation-name-trigger[data-slot="button"]:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--foreground);
+}
+
+@media (forced-colors: active) {
+  .explore-annotation-name-field:is(:focus-within, :has([aria-expanded="true"])) { border-bottom-color: Highlight; }
+  .explore-annotation-name-trigger[data-slot="button"]:focus-visible,
+  .explore-annotation-name-menu [data-slot="dropdown-menu-item"]:focus-visible { outline: 1px solid Highlight; }
 }
 
 .explore-annotation-name-menu {
   z-index: 57;
   max-height: min(220px, var(--radix-dropdown-menu-content-available-height, 220px));
+  overflow-x: hidden;
   overflow-y: auto;
   max-width: min(300px, calc(100vw - 24px));
   overflow-wrap: anywhere;
 }
 
-.explore-annotation-option-label {
-  padding: 6px 8px 2px;
+.explore-annotation-name-menu [data-slot="dropdown-menu-item"] {
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.explore-annotation-name-menu [data-slot="dropdown-menu-item"]:is(:focus, [data-highlighted]) {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.explore-annotation-menu-empty {
+  padding: 7px 8px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .explore-annotation-form > button {
@@ -118,9 +173,27 @@
   padding-top: 8px;
 }
 
-.explore-annotation-buttons {
+.explore-annotation-buttons,
+.explore-annotation-dialog-actions {
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.explore-annotation-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.explore-annotation-dialog-discard[data-slot="button"] {
+  margin-inline-end: auto;
+  color: var(--destructive);
+}
+
+.explore-annotation-dialog-discard[data-slot="button"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--destructive) 8%, var(--popover));
+  color: var(--destructive);
 }
 
 .explore-annotation-error,

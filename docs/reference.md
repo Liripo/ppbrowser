@@ -23,9 +23,10 @@ ppBrowser 是面向单细胞与空间转录组数据的本地桌面浏览器。�
 首页提供以下公开 h5ad 示例，并显示各自的缓存状态、下载进度和来源：
 
 - [PBMC68K](https://scvelo.readthedocs.io/en/stable/scvelo.datasets.pbmc68k.html) 是 scVelo 发布的全量处理版。文件包含 65,877 个质控后细胞、33,939 个基因、t-SNE 和细胞类型注释，约 123.7 MB。示例直接进入细胞探索，保留文件中的全部细胞。原始实验见 [Zheng et al., 2017](https://www.nature.com/articles/ncomms14049)。数据与许可见 [10x Genomics PBMC68K 数据集](https://www.10xgenomics.com/datasets/fresh-68-k-pbm-cs-donor-a-1-standard-1-1-0)。
+- [COVID-19 人肺组织](https://cellxgene.cziscience.com/collections/e4c9ed14-e560-4900-a3bf-b0f8d2ce6a10) 来自 [Melms et al., Nature, 2021](https://www.nature.com/articles/s41586-021-03569-1)。CELLxGENE 处理版包含 116,313 个细胞核、33,523 个基因和 `X_UMAP`，约 501.9 MB。示例进入细胞探索，默认按 `cell_type` 着色。`obs` 保留多级细胞类型、疾病、供体、年龄和性别注释，没有 `leiden`、`n_genes`。基因索引使用 Ensembl ID。数据按 [CC BY 4.0](https://cellxgene.cziscience.com/docs/032__Contribute%20and%20Publish%20Data) 发布。
 - [Visium 小鼠脑 H&E 切片](https://squidpy.scverse.org/en/latest/notebooks/tutorials/tutorial_visium_hne.html) 包含 2,688 个空间测序点、18,078 个基因和内嵌组织切片，约 329.3 MB。示例直接进入空间对齐并自动叠加点位。原始样本与许可见 [10x Genomics 小鼠脑数据集](https://www.10xgenomics.com/datasets/mouse-brain-section-coronal-1-standard-1-1-0)。
 
-应用校验两份文件的长度与 SHA-256。首次下载后直接读取应用缓存，离线可用。细胞探索和空间对齐的空工作区入口分别使用 PBMC68K 和 Visium。数据内容与缓存复用由[真实示例测试](development.md#验证真实示例)验证。
+下载完成时，应用校验文件长度与 SHA-256。已有缓存只检查文件存在及大小，显示缓存状态和打开示例时不再计算 SHA-256，离线可用。细胞探索和空间对齐的空工作区入口分别使用 PBMC68K 和 Visium。数据内容与缓存复用由[真实示例测试](development.md#验证真实示例)验证。
 
 应用与真实示例测试共用系统缓存下的 `ppbrowser/examples/`。Visium 文件的缓存路径如下：
 
@@ -34,7 +35,7 @@ ppBrowser 是面向单细胞与空间转录组数据的本地桌面浏览器。�
 | Windows | `%LOCALAPPDATA%\ppbrowser\examples\visium-hne-mouse-brain.h5ad` |
 | macOS | `~/Library/Caches/ppbrowser/examples/visium-hne-mouse-brain.h5ad` |
 
-已下载的完整文件可复制到对应路径。校验通过后，首页显示**打开示例**，不会再次下载。PBMC68K 使用同一目录中的 `pbmc68k.h5ad`。
+已下载的完整文件可复制到对应路径。文件大小符合发布版本时，首页显示**打开示例**，不会再次下载。PBMC68K 使用同一目录中的 `pbmc68k.h5ad`，COVID-19 使用 `covid19-lung.h5ad`。
 
 缓存目录不使用 bundle identifier。项目 `.tools/visium-example/` 中的历史测试下载不作为独立缓存使用。应用包名和应用 identifier 均为 `ppbrowser`，数据读取 crate 为 `ppbrowser-data`。
 

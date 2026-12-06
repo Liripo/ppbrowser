@@ -30,6 +30,14 @@ const VISIUM: FileSpec = FileSpec {
     sha256: "3571e6b84dd32c73ece8ae0bebbd4758e77c6fdd321b2bbe0d4ffa8ed56e1cbe",
 };
 
+// Melms et al., Nature 2021, pinned CELLxGENE dataset version 1792df55-7cfe-4564-afcf-4bb3ffb73bc0.
+const COVID: FileSpec = FileSpec {
+    name: "covid19-lung.h5ad",
+    url: "https://datasets.cellxgene.cziscience.com/1792df55-7cfe-4564-afcf-4bb3ffb73bc0.h5ad",
+    bytes: 501_862_578,
+    sha256: "9069f88efdd4d01c968d3b599330ae38f31b6a0647c44dfc38eccc7c3955e244",
+};
+
 /// Shared by the desktop app and real-data tests, independent of the bundle ID.
 pub fn cache_root() -> Result<PathBuf, String> {
     dirs::cache_dir()
@@ -45,7 +53,15 @@ pub struct Progress {
     pub total: u64,
 }
 
-fn matches(path: &Path, spec: &FileSpec) -> Result<bool, String> {
+fn cache_present(path: &Path, spec: &FileSpec) -> Result<bool, String> {
+    match fs::metadata(path) {
+        Ok(metadata) => Ok(metadata.is_file() && metadata.len() == spec.bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(format!("无法读取示例缓存：{e}")),
+    }
+}
+
+fn matches_download(path: &Path, spec: &FileSpec) -> Result<bool, String> {
     let mut file = match File::open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -67,11 +83,15 @@ fn matches(path: &Path, spec: &FileSpec) -> Result<bool, String> {
 }
 
 pub fn is_cached(root: &Path) -> Result<bool, String> {
-    matches(&root.join(EXAMPLE.name), &EXAMPLE)
+    cache_present(&root.join(EXAMPLE.name), &EXAMPLE)
 }
 
 pub fn is_visium_cached(root: &Path) -> Result<bool, String> {
-    matches(&root.join(VISIUM.name), &VISIUM)
+    cache_present(&root.join(VISIUM.name), &VISIUM)
+}
+
+pub fn is_covid_cached(root: &Path) -> Result<bool, String> {
+    cache_present(&root.join(COVID.name), &COVID)
 }
 
 fn ensure_cached(
@@ -81,7 +101,7 @@ fn ensure_cached(
     progress: impl Fn(Progress),
 ) -> Result<PathBuf, String> {
     let path = root.join(spec.name);
-    if matches(&path, spec)? {
+    if cache_present(&path, spec)? {
         progress(Progress {
             status: "ready",
             received: spec.bytes,
@@ -103,7 +123,7 @@ fn ensure_cached(
         received: spec.bytes,
         total: spec.bytes,
     });
-    if !matches(temporary.path(), spec)? {
+    if !matches_download(temporary.path(), spec)? {
         return Err("示例文件校验失败，请重试下载".into());
     }
     temporary.as_file().sync_all().map_err(|e| e.to_string())?;
@@ -126,6 +146,10 @@ pub fn download_visium(root: &Path, progress: impl Fn(Progress)) -> Result<PathB
     download_pinned(root, &VISIUM, progress)
 }
 
+pub fn download_covid(root: &Path, progress: impl Fn(Progress)) -> Result<PathBuf, String> {
+    download_pinned(root, &COVID, progress)
+}
+
 fn download_pinned(
     root: &Path,
     spec: &FileSpec,
@@ -143,8 +167,7 @@ fn download_pinned(
             let client = reqwest::blocking::Client::builder()
                 .https_only(true)
                 .connect_timeout(Duration::from_secs(15))
-                // The blocking client applies this timeout to each streamed read.
-                .timeout(Duration::from_secs(180))
+                .timeout(Duration::from_secs(1_800))
                 .user_agent("ppBrowser/0.1.0")
                 .build()
                 .map_err(|e| e.to_string())?;
@@ -191,6 +214,26 @@ mod tests {
             bytes: PAYLOAD.len() as u64,
             sha256: "75076b1fa43d142a330af798bc61705013d233fbbb52fbb33f21a0546869a1d6",
         }
+    }
+    #[test]
+    fn existing_cache_does_not_require_download_checksum() {
+        let root = tempfile::tempdir().unwrap();
+        let spec = FileSpec {
+            sha256: "checksum is only needed for a new download",
+            ..test_spec()
+        };
+        let path = root.path().join(spec.name);
+        fs::write(&path, PAYLOAD).unwrap();
+        assert_eq!(
+            ensure_cached(
+                root.path(),
+                &spec,
+                |_| panic!("existing cache must open without checking its download checksum"),
+                |progress| assert_eq!(progress.status, "ready"),
+            )
+            .unwrap(),
+            path
+        );
     }
     #[test]
     fn reuses_verified_cache_without_network() {
@@ -243,7 +286,19 @@ mod tests {
             .is_err()
         );
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
-        fs::write(root.path().join(spec.name), vec![b'x'; PAYLOAD.len()]).unwrap();
+        assert!(
+            ensure_cached(
+                root.path(),
+                &spec,
+                |f| f
+                    .write_all(&[b'x'; PAYLOAD.len()])
+                    .map_err(|e| e.to_string()),
+                |_| {},
+            )
+            .is_err()
+        );
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+        fs::write(root.path().join(spec.name), b"truncated").unwrap();
         let path = ensure_cached(
             root.path(),
             &spec,
@@ -253,6 +308,44 @@ mod tests {
         .unwrap();
         assert_eq!(fs::read(path).unwrap(), PAYLOAD);
     }
+    #[test]
+    #[ignore = "uses the app cache; downloads only if missing, or imports PPBROWSER_COVID_FIXTURE"]
+    fn public_covid_download_cache_and_real_reader() {
+        let root = cache_root().unwrap();
+        if !is_covid_cached(&root).unwrap()
+            && let Some(fixture) = std::env::var_os("PPBROWSER_COVID_FIXTURE")
+        {
+            assert!(matches_download(Path::new(&fixture), &COVID).unwrap());
+            fs::create_dir_all(&root).unwrap();
+            fs::copy(fixture, root.join(COVID.name)).unwrap();
+        }
+        let path = download_covid(&root, |_| {}).unwrap();
+        let data = ppbrowser_data::Dataset::open(&path).unwrap();
+        assert_eq!((data.info.cells, data.info.genes), (116_313, 33_523));
+        assert!(!data.info.has_spatial);
+        assert!(data.info.projections.iter().any(|key| key == "X_UMAP"));
+        for key in ["cell_type", "cell_type_fine", "disease", "donor_id", "sex"] {
+            assert!(data.info.groupings.iter().any(|name| name == key), "{key}");
+        }
+        assert!(data.info.numeric_groupings.iter().any(|key| key == "age"));
+        let points = data.projection("X_UMAP", "cell_type").unwrap();
+        assert_eq!(
+            u32::from_le_bytes(points[12..16].try_into().unwrap()),
+            116_313
+        );
+        assert_eq!(
+            data.expression("ENSG00000168484").unwrap().len(),
+            116_313 * 4
+        );
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        assert_eq!(
+            download_covid(&root, |p| assert_eq!(p.status, "ready")).unwrap(),
+            path
+        );
+        assert_eq!(modified, fs::metadata(&path).unwrap().modified().unwrap());
+        assert!(is_covid_cached(&root).unwrap());
+    }
+
     #[test]
     #[ignore = "uses the app cache; downloads the pinned PBMC68K only if missing"]
     fn public_example_download_cache_and_real_reader() {
@@ -285,7 +378,7 @@ mod tests {
         if !is_visium_cached(&root).unwrap()
             && let Some(fixture) = std::env::var_os("PPBROWSER_VISIUM_FIXTURE")
         {
-            assert!(matches(Path::new(&fixture), &VISIUM).unwrap());
+            assert!(matches_download(Path::new(&fixture), &VISIUM).unwrap());
             fs::create_dir_all(&root).unwrap();
             fs::copy(fixture, root.join(VISIUM.name)).unwrap();
         }

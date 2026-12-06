@@ -1,32 +1,85 @@
 .plot-toolbar {
-  --plot-tool-active: color-mix(in srgb, var(--primary) 15%, var(--card));
-  --plot-tool-active-border: color-mix(in srgb, var(--primary) 32%, var(--border));
+  --plot-tool-tray: #f6f7f8;
+  --plot-tool-tray-border: #dde1e5;
+  --plot-tool-hover: #e9edf1;
+  --plot-tool-disabled: #828e9a;
+  --plot-tool-active: #e2edf9;
+  --plot-tool-active-border: #5a81ac;
+  --plot-tool-active-icon: #244f7c;
   display: inline-flex;
   align-items: center;
   flex: none;
   gap: 5px;
   padding: 3px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--plot-tool-tray-border);
   border-radius: var(--radius-lg);
-  background: var(--secondary);
+  background: var(--plot-tool-tray);
+}
+
+:root[data-theme="dark"] .plot-toolbar {
+  --plot-tool-tray: #232a33;
+  --plot-tool-tray-border: #414b57;
+  --plot-tool-hover: #313b48;
+  --plot-tool-disabled: #85919f;
+  --plot-tool-active: #344e69;
+  --plot-tool-active-border: #82aace;
+  --plot-tool-active-icon: #e3effd;
 }
 
 .plot-tool-group { display: flex; align-items: center; gap: 2px; }
-.plot-tool-divider { width: 1px; height: 18px; background: var(--input); }
+.plot-tool-zoom {
+  inline-size: 6ch;
+  block-size: 26px;
+  padding-inline: 1px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  cursor: text;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.plot-tool-zoom:hover:not(:disabled) { border-color: var(--input); }
+.plot-tool-zoom:focus { border-color: var(--ring); }
+.plot-tool-zoom:disabled { color: var(--muted-foreground); cursor: default; }
+
+.plot-tool-divider {
+  width: 1px;
+  height: 18px;
+  background: color-mix(in srgb, var(--muted-foreground) 28%, var(--plot-tool-tray));
+}
 
 .plot-toolbar .plot-tool {
   width: 32px;
   height: 32px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  color: var(--secondary-foreground);
+  color: var(--muted-foreground);
 }
 .plot-tool > svg { width: 16px; height: 16px; }
-.plot-toolbar .plot-tool:hover:not(:disabled) { background: var(--card); color: var(--foreground); }
+.plot-toolbar .plot-tool:hover:not(:disabled) {
+  background: var(--plot-tool-hover);
+  color: var(--foreground);
+}
 .plot-toolbar .plot-tool[aria-pressed="true"]:not(:disabled) {
   background: var(--plot-tool-active);
   border-color: var(--plot-tool-active-border);
-  color: var(--primary);
+  color: var(--plot-tool-active-icon);
+}
+.plot-toolbar .plot-tool[aria-pressed="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--plot-tool-active) 88%, var(--plot-tool-active-border));
+}
+.plot-toolbar .plot-tool:disabled {
+  color: var(--plot-tool-disabled);
+  opacity: 1;
+}
+
+.plot-toolbar:focus-visible,
+.plot-toolbar .plot-tool:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 1px;
 }
 
 @media (forced-colors: active) {
@@ -34,10 +87,7 @@
     border-color: Highlight;
     color: Highlight;
   }
-}
-
-.plot-toolbar:focus-visible,
-.plot-toolbar .plot-tool:focus-visible {
-  outline: 2px solid var(--ring) !important;
-  outline-offset: 1px;
+  .plot-toolbar .plot-tool:disabled { color: GrayText; }
+  .plot-toolbar:focus-visible,
+  .plot-toolbar .plot-tool:focus-visible { outline-color: Highlight !important; }
 }

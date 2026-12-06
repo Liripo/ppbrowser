@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ListPlus, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListPlus, Pencil, Upload, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -51,53 +51,65 @@ function geneTokens(text: string): string[] {
 
 const membersPerPage = 32;
 
-function GeneSetMembers({ set, sets, onRename, onRemoveGene }: {
+function GeneSetNameEditor({ set, sets, onFinish }: {
   set: ExploreGeneSet;
   sets: ExploreGeneSet[];
-  onRename: (id: string, name: string) => void;
-  onRemoveGene: (id: string, gene: string) => void;
+  onFinish: (name: string | null, restoreFocus: boolean) => void;
 }) {
-  const nameId = useId();
+  const errorId = useId();
   const [name, setName] = useState(set.name);
-  const [page, setPage] = useState(0);
+  const keyboardExit = useRef<"commit" | "cancel" | null>(null);
   const trimmed = name.trim();
   const nameError = !trimmed ? "请输入基因集名称"
     : sets.some(item => item.id !== set.id && item.name === trimmed) ? "已有同名基因集" : "";
+
+  return (
+    <div className="ppbrowser-set-rename">
+      <Input
+        aria-label="基因集名称"
+        aria-invalid={!!nameError}
+        aria-describedby={nameError ? errorId : undefined}
+        maxLength={80}
+        autoFocus
+        value={name}
+        onFocus={event => event.currentTarget.select()}
+        onChange={event => setName(event.currentTarget.value)}
+        onBlur={() => onFinish(keyboardExit.current === "cancel" || nameError ? null : trimmed, keyboardExit.current !== null)}
+        onKeyDown={event => {
+          if (event.key === "Escape") event.stopPropagation();
+          if (event.nativeEvent.isComposing || event.key !== "Enter") return;
+          event.preventDefault();
+          if (nameError) return;
+          keyboardExit.current = "commit";
+          event.currentTarget.blur();
+        }}
+        onKeyUp={event => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation();
+          if (event.nativeEvent.isComposing) return;
+          keyboardExit.current = "cancel";
+          event.currentTarget.blur();
+        }}
+      />
+      {nameError && <p id={errorId} className="ppbrowser-set-error" role="alert">{nameError}</p>}
+    </div>
+  );
+}
+
+function GeneSetMembers({ set, onRemoveGene }: {
+  set: ExploreGeneSet;
+  onRemoveGene: (id: string, gene: string) => void;
+}) {
+  const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(set.genes.length / membersPerPage));
   const current = Math.min(page, pages - 1);
   const first = current * membersPerPage;
   const members = set.genes.slice(first, first + membersPerPage);
 
-  function commitName() {
-    if (nameError) return;
-    setName(trimmed);
-    if (trimmed !== set.name) onRename(set.id, trimmed);
-  }
+  if (!members.length) return <p className="ppbrowser-set-member-empty">暂无成员</p>;
 
   return (
     <div className="ppbrowser-set-current">
-      <div className="ppbrowser-set-current-name">
-        <label htmlFor={nameId}>名称</label>
-        <Input
-          id={nameId}
-          aria-label="基因集名称"
-          aria-invalid={!!nameError}
-          maxLength={80}
-          value={name}
-          onChange={event => setName(event.currentTarget.value)}
-          onBlur={commitName}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (event.key === "Enter") {
-              event.preventDefault();
-              commitName();
-            } else if (event.key === "Escape") {
-              setName(set.name);
-            }
-          }}
-        />
-      </div>
-      {nameError && <p className="ppbrowser-set-error" role="alert">{nameError}</p>}
       <ul className="ppbrowser-set-members" role="list" aria-label="基因集成员">
         {members.map(gene => (
           <li key={gene}>
@@ -108,7 +120,6 @@ function GeneSetMembers({ set, sets, onRename, onRemoveGene }: {
           </li>
         ))}
       </ul>
-      {!members.length && <p className="ppbrowser-set-member-empty">暂无成员</p>}
       {pages > 1 && <div className="ppbrowser-set-pages">
         <span>{number(first + 1)}–{number(first + members.length)} / {number(set.genes.length)}</span>
         <Button type="button" size="icon-xs" variant="ghost" disabled={!current} aria-label="上一页基因成员"
@@ -124,7 +135,7 @@ export function ExploreGeneSets({ allGenes, sets, active, onSelect, onAdd, onRen
   allGenes: string[];
   sets: ExploreGeneSet[];
   active: ExploreGeneSet | null;
-  onSelect: (id: string | null) => void;
+  onSelect: (id: string) => void;
   onAdd: (set: ExploreGeneSetInput) => void;
   onRename: (id: string, name: string) => void;
   onRemoveGene: (id: string, gene: string) => void;
@@ -135,6 +146,8 @@ export function ExploreGeneSets({ allGenes, sets, active, onSelect, onAdd, onRen
   const methodId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const fileSequence = useRef(0);
+  const focusSetPicker = useRef(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [name, setName] = useState("");
@@ -161,6 +174,13 @@ export function ExploreGeneSets({ allGenes, sets, active, onSelect, onAdd, onRen
   }, [content, indexed]);
   const trimmedName = name.trim();
   const duplicate = sets.some(set => set.name === trimmedName);
+  const renamingSet = active?.id === renamingId ? active : null;
+
+  function finishRename(nextName: string | null, restoreFocus: boolean) {
+    if (renamingSet && nextName !== null && nextName !== renamingSet.name) onRename(renamingSet.id, nextName);
+    focusSetPicker.current = restoreFocus;
+    setRenamingId(null);
+  }
 
   function changeOpen(next: boolean) {
     setOpen(next);
@@ -191,17 +211,31 @@ export function ExploreGeneSets({ allGenes, sets, active, onSelect, onAdd, onRen
 
   return (
     <section className="ppbrowser-set-panel" aria-labelledby={headingId}>
-      <h3 id={headingId}>基因集</h3>
+      <div className="ppbrowser-set-heading">
+        <h3 id={headingId}>基因集</h3>
+        {active && !renamingSet && (
+          <Button type="button" size="icon-xs" variant="ghost" aria-label="重命名基因集" title="重命名基因集"
+            onClick={() => setRenamingId(active.id)}>
+            <Pencil aria-hidden="true" />
+          </Button>
+        )}
+      </div>
       <div className="ppbrowser-set-toolbar">
-        <Select disabled={!sets.length} value={active?.id ?? ""} onValueChange={id => onSelect(id === "none" ? null : id)}>
-          <SelectTrigger aria-label="选择基因集" className="ppbrowser-set-select">
-            <SelectValue placeholder={sets.length ? "选择基因集" : "暂无基因集"}>{active?.name}</SelectValue>
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            <SelectItem value="none">不选择基因集</SelectItem>
-            {sets.map(set => <SelectItem key={set.id} value={set.id}>{set.name} · {number(set.genes.length)} 基因</SelectItem>)}
-          </SelectContent>
-        </Select>
+        {renamingSet ? <GeneSetNameEditor key={renamingSet.id} set={renamingSet} sets={sets} onFinish={finishRename} /> : (
+          <Select disabled={!sets.length} value={active?.id ?? ""} onValueChange={onSelect}>
+            <SelectTrigger aria-label="选择基因集" className="ppbrowser-set-select" ref={element => {
+              if (element && focusSetPicker.current) {
+                focusSetPicker.current = false;
+                element.focus({ preventScroll: true });
+              }
+            }}>
+              <SelectValue placeholder={sets.length ? "选择基因集" : "暂无基因集"}>{active?.name}</SelectValue>
+            </SelectTrigger>
+            <SelectContent position="popper" align="start">
+              {sets.map(set => <SelectItem key={set.id} value={set.id}>{set.name} · {number(set.genes.length)} 基因</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
         <Popover.Root open={open} onOpenChange={changeOpen}>
           <Popover.Trigger asChild>
             <Button type="button" size="sm" variant="outline" className="ppbrowser-set-new" aria-label="新建基因集">
@@ -263,7 +297,7 @@ export function ExploreGeneSets({ allGenes, sets, active, onSelect, onAdd, onRen
           </Popover.Portal>
         </Popover.Root>
       </div>
-      {active && <GeneSetMembers key={active.id} set={active} sets={sets} onRename={onRename} onRemoveGene={onRemoveGene} />}
+      {active && <GeneSetMembers key={active.id} set={active} onRemoveGene={onRemoveGene} />}
       {!!sets.length && <div className="ppbrowser-set-method">
         <label htmlFor={methodId}>汇总方法</label>
         <Select value="mean">

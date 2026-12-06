@@ -20,7 +20,18 @@ export const visiumExample = {
   description: "完整 H&E 切片，打开即叠加空间点位",
 } as const;
 
-export const publicExamples = [pbmcExample, visiumExample] as const;
+export const covidExample = {
+  id: "covid19-lung", target: "explore", shortName: "COVID-19",
+  name: "COVID-19 · 人肺组织",
+  cells: 116_313, genes: 33_523, bytes: 501_862_578,
+  paper: "Melms et al. · Nature, 2021",
+  paperUrl: "https://www.nature.com/articles/s41586-021-03569-1",
+  dataUrl: "https://cellxgene.cziscience.com/collections/e4c9ed14-e560-4900-a3bf-b0f8d2ce6a10",
+  licenseUrl: "https://cellxgene.cziscience.com/docs/032__Contribute%20and%20Publish%20Data",
+  description: "新冠与对照肺组织，含 UMAP、细胞类型、疾病分组和供体注释",
+} as const;
+
+export const publicExamples = [pbmcExample, covidExample, visiumExample] as const;
 export type PublicExample = (typeof publicExamples)[number];
 export type ExampleId = PublicExample["id"];
 

@@ -163,9 +163,16 @@ code, kbd, pre { font-family: var(--font-mono); }
   white-space: nowrap;
 }
 .header-actions { flex: none; gap: 5px; color: var(--foreground); }
-.header-actions [data-variant="outline"] { margin-left: 5px; background: var(--card); font-size: 13px; }
-.header-actions [data-variant="outline"]:hover { background: var(--accent); }
-.header-actions [aria-expanded="true"] { background: var(--accent); color: var(--primary); }
+.workspace-header-tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+.workspace-header-tools > [aria-expanded="true"] {
+  background: var(--accent);
+  color: var(--primary);
+}
 
 .error-banner {
   display: flex;
@@ -214,8 +221,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 9px 16px;
-  padding-block: 11px 17px;
-  border-bottom: 1px solid var(--border);
+  padding-block: 11px 5px;
   font-size: 13px;
 }
 .help-popover kbd {
@@ -226,8 +232,6 @@ code, kbd, pre { font-family: var(--font-mono); }
   color: var(--muted-foreground);
   font-size: 11px;
 }
-.help-popover [data-variant="link"] { padding-left: 0; }
-
 .dataset-details-panel { inset: 0 0 0 auto; width: min(510px, 85vw); display: flex; flex-direction: column; }
 .dataset-details-panel > header { padding: 14px 23px; border-bottom: 1px solid var(--border); }
 .overview-page { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
@@ -312,7 +316,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .point-tooltip > small { display: block; margin-top: 6px; font: 11px var(--font-mono); color: var(--muted-foreground); }
 .point-tooltip small > b { color: var(--primary); font-weight: 650; }
 
-.selection-badge, .plot-loading {
+.plot-loading {
   position: absolute;
   display: flex;
   align-items: center;
@@ -323,7 +327,6 @@ code, kbd, pre { font-family: var(--font-mono); }
   color: var(--primary);
   font-size: 12px;
 }
-.selection-badge { top: 12px; left: 90px; padding: 6px 10px; pointer-events: none; }
 .plot-loading { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 16px; white-space: nowrap; }
 .loader {
   display: inline-block;

@@ -1,9 +1,22 @@
+import { categoricalColors } from "./categorical-colors";
+
 type ColorInterval = [number, number];
 export type ColorRampStops = readonly [string, string, ...string[]];
 
+function extendAlignmentPalette(preset: string[]) {
+  const extension = categoricalColors.filter(color => !preset.includes(color));
+  return [...preset, ...extension].slice(0, categoricalColors.length);
+}
+
 export const alignmentPalettes = {
-  clear: ["#f6df67", "#50d0e2", "#e46fc5", "#70dfb0", "#8f9efb", "#ff9964", "#bce66e", "#f18191", "#48bafa", "#a98ceb", "#f4afde", "#289f9d"],
-  soft: ["#e2c77b", "#7dbec5", "#cc8fb9", "#89c5a7", "#889dd8", "#e4a688", "#b3c886", "#ce8497", "#79accf", "#ae98c6", "#d4adbb", "#6ca8a3"],
+  clear: extendAlignmentPalette([
+    "#f6df67", "#50d0e2", "#e46fc5", "#70dfb0", "#8f9efb", "#ff9964",
+    "#bce66e", "#f18191", "#48bafa", "#a98ceb", "#f4afde", "#289f9d",
+  ]),
+  soft: extendAlignmentPalette([
+    "#e2c77b", "#7dbec5", "#cc8fb9", "#89c5a7", "#889dd8", "#e4a688",
+    "#b3c886", "#ce8497", "#79accf", "#ae98c6", "#d4adbb", "#6ca8a3",
+  ]),
 };
 
 export const defaultRampColors: ColorRampStops = [

@@ -4,14 +4,19 @@ import type { AnnotationColumn, AnnotationDraft } from "./annotations";
 import { alignmentDocument, decodeProjection, type Dataset, type TissueImage, type Transform } from "./data";
 import { demoExpression, demoProjection } from "./demo";
 export const desktop=isTauri();
+const exampleCommands = {
+  pbmc68k: { cached: "example_cached", download: "download_example" },
+  "covid19-lung": { cached: "covid_example_cached", download: "download_covid_example" },
+  visium: { cached: "visium_example_cached", download: "download_visium_example" },
+} satisfies Record<ExampleId, { cached: string; download: string }>;
 export async function exampleCached(example: ExampleId = "visium"): Promise<boolean> {
-  return desktop ? invoke<boolean>(example === "visium" ? "visium_example_cached" : "example_cached") : false;
+  return desktop ? invoke<boolean>(exampleCommands[example].cached) : false;
 }
 export async function downloadExample(onProgress: (p: ExampleProgress) => void, example: ExampleId = "visium"): Promise<string> {
   if (!desktop) throw new Error("请在 ppBrowser 桌面版下载并打开 h5ad 示例。");
   const channel = new Channel<ExampleProgress>();
   channel.onmessage = onProgress;
-  return invoke<string>(example === "visium" ? "download_visium_example" : "download_example", {onProgress: channel});
+  return invoke<string>(exampleCommands[example].download, {onProgress: channel});
 }
 export async function openDataset(path?:string, requireSpatial = false):Promise<Dataset|null>{
   if(!desktop)throw new Error("本地 h5ad 需要桌面版。请运行 npm run desktop；浏览器中可以探索演示数据。");

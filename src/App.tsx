@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import {
-  ArrowLeft, Check, ChevronRight, CircleHelp, File, FolderOpen, Layers2, Loader2, X,
+  ArrowLeft, Check, CircleHelp, Copy, Ellipsis, File, FileOutput, FolderOpen, Layers2, Loader2, Save, X,
 } from "lucide-react";
 import { Home } from "@/components/home";
 import { ExploreAnnotationDialogs, ExploreAnnotationPanel } from "@/components/explore-annotation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Loading } from "@/components/workspace-state";
 import { useWorkspace } from "@/hooks/use-workspace";
@@ -25,6 +26,8 @@ export default function App() {
   const [help, setHelp] = useState(false);
   const [details, setDetails] = useState(false);
   const explore = w.route === "explore";
+  const fileBusy = w.fileBusy || annotations.saving;
+  const canSaveDraft = annotations.canSave && annotations.drafts.size > 0;
   const shell = w.route === "home" ? "landing-shell"
     : explore ? "explore-shell" : "alignment-shell";
 
@@ -67,10 +70,10 @@ export default function App() {
                     <div className="header-dataset">
                       <File aria-hidden="true" />
                       <span className="header-filename" title={w.dataset.name}>{w.dataset.name}</span>
-                      <Button
-                        variant="ghost" size="icon-xs"
-                        aria-label="关闭当前数据集" title="关闭当前数据集" disabled={w.fileBusy || annotations.saving} onClick={annotations.close}
-                      ><X /></Button>
+                      {!w.dataset.demo && (
+                        <Button type="button" variant="ghost" size="icon-xs" aria-label="复制文件路径" title="复制文件路径"
+                          onClick={() => void w.copyFilePath()}><Copy aria-hidden="true" /></Button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -82,18 +85,37 @@ export default function App() {
                     <span>{number(w.dataset.genes)} 个基因</span>
                   </span>
                 )}
-                <ThemeToggle />
-                <Button variant="ghost" size="icon-sm" aria-label="数据说明" title="数据说明" aria-expanded={details} onClick={toggleDetails}>
-                  <Layers2 />
-                </Button>
-                <Button
-                  variant="ghost" size="icon-sm" aria-label="查看操作帮助" title="查看操作帮助"
-                  aria-expanded={help} onClick={() => { setDetails(false); setHelp(value => !value); }}
-                ><CircleHelp /></Button>
-                {w.dataset && <Button variant="outline" size="sm" disabled={w.fileBusy || annotations.saving} onClick={() => void annotations.open()}>
-                  {w.fileBusy ? <Loader2 className="animate-spin" /> : <FolderOpen />}
-                  {w.fileBusy ? "正在打开…" : "打开数据"}
-                </Button>}
+                <div className="workspace-header-tools" role="group" aria-label="工作区工具">
+                  <ThemeToggle compact />
+                  <Button variant="ghost" size="icon-sm" aria-label="数据说明" title="数据说明" aria-expanded={details} onClick={toggleDetails}>
+                    <Layers2 aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost" size="icon-sm" aria-label="查看操作帮助" title="查看操作帮助"
+                    aria-expanded={help} onClick={() => { setDetails(false); setHelp(value => !value); }}
+                  ><CircleHelp aria-hidden="true" /></Button>
+                  {w.dataset && (
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label="文件操作" title="文件操作" disabled={fileBusy} aria-busy={fileBusy}>
+                          {fileBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Ellipsis aria-hidden="true" />}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" aria-label="文件操作">
+                        <DropdownMenuItem onSelect={() => void annotations.open()}><FolderOpen aria-hidden="true" />打开数据</DropdownMenuItem>
+                        <DropdownMenuItem disabled={!canSaveDraft} onSelect={() => void annotations.save("copy")}>
+                          <FileOutput aria-hidden="true" />另存 h5ad
+                        </DropdownMenuItem>
+                        {annotations.canReplace && <DropdownMenuItem disabled={!canSaveDraft} onSelect={() => annotations.setConfirmReplace(true)}>
+                          <Save aria-hidden="true" />更新当前 h5ad
+                        </DropdownMenuItem>}
+                        <DropdownMenuItem onSelect={annotations.close}>
+                          <X aria-hidden="true" />关闭当前数据集
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
               </div>
             </header>
           )}
@@ -141,10 +163,9 @@ export default function App() {
               <dt>打开文件</dt><dd><kbd>Ctrl / ⌘ + O</kbd></dd>
               <dt>平移画布</dt><dd><kbd>拖动</kbd></dd>
               <dt>缩放画布</dt><dd><kbd>滚轮</kbd></dd>
-              <dt>Lasso</dt><dd><kbd>Shift + 拖动</kbd></dd>
-              <dt>清除选择</dt><dd><kbd>Esc</kbd></dd>
+              <dt>套索 / 追加选择</dt><dd><kbd>Shift + 拖动</kbd></dd>
+              <dt>清除选择</dt><dd><kbd>Esc</kbd> 或双击画布</dd>
             </dl>
-            <Button variant="link" onClick={() => { setDetails(true); setHelp(false); }}>查看数据结构<ChevronRight /></Button>
           </aside>
         )}
 

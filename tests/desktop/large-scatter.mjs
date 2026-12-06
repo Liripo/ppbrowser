@@ -24,7 +24,8 @@ try {
   await page.getByRole('link',{name:'空间对齐',exact:true}).click();await expect(page).toHaveURL(/#\/alignment$/);
   await expect(page.getByText('spatial 已就绪 · 1,000,000 个点位',{exact:true})).toBeVisible();
   await page.goBack();await expect(page).toHaveURL(/#\/explore$/);
-  await page.getByRole('button',{name:'关闭当前数据集'}).click();
+  await page.getByRole('button',{name:'文件操作',exact:true}).click();
+  await page.getByRole('menuitem',{name:'关闭当前数据集',exact:true}).click();
   await expect(page).toHaveURL(/#\/$/);assert.deepEqual(errors,[]);
   console.log('Production WebView2 passed: one million points, Worker spatial index, Hover, zoom, spatial route and history; no JS/CSP errors.');
 } finally {await browser.close()}

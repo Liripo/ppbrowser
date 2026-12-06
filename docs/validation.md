@@ -1,5 +1,23 @@
 # Validation — 2026-12-05
 
+## 0.1.0 发布前验证（2026-12-06）
+
+`npm run build`、19 项前端单元测试、28 项 Rust 测试和 27 项 Chromium 交互回归通过。Rust 的三项真实公开数据测试默认忽略，已分别完成缓存与读取验证。发布版本检查确认 npm、Tauri 和 Rust 应用版本均为 `0.1.0`；两个 GitHub Actions 工作流通过 actionlint 检查。
+
+## 缓存打开不重复计算 SHA-256（2026-12-06）
+
+缓存状态查询和打开示例改为只读取文件元数据，检查文件存在、类型和大小。新下载的临时文件仍校验长度与 SHA-256，通过后才保存到缓存。
+
+回归测试 `existing_cache_does_not_require_download_checksum` 在修改前因重新校验已有缓存而失败，修改后通过。缓存测试继续覆盖重复打开、下载中断、截断文件和同长度错误下载，确保首次下载仍校验内容。PBMC68K、COVID-19 和 Visium 三项真实示例读取与缓存复用测试均通过。
+
+## COVID-19 肺图谱接入（2026-12-06）
+
+新增 [Melms et al., Nature, 2021](https://www.nature.com/articles/s41586-021-03569-1) 的 [CELLxGENE H5AD](https://cellxgene.cziscience.com/collections/e4c9ed14-e560-4900-a3bf-b0f8d2ce6a10)。固定版本 `1792df55-7cfe-4564-afcf-4bb3ffb73bc0`，501,862,578 bytes，SHA-256 为 `9069f88efdd4d01c968d3b599330ae38f31b6a0647c44dfc38eccc7c3955e244`。文件保留 116,313 个细胞核、33,523 个基因与 `X_UMAP`。分类包含 `cell_type`、`cell_type_fine`、`disease`、`donor_id`、`sex`，数值列包含 `age`。基因索引是 Ensembl ID，例如 SFTPC 对应 `ENSG00000168484`。文件没有 `leiden`、`n_genes`。
+
+首页保留 PBMC68K 和 Visium，新增 COVID-19 卡片及独立缓存状态，打开后进入细胞探索并按 `cell_type` 着色。缓存文件使用同一系统目录中的 `ppbrowser/examples/covid19-lung.h5ad`。下载超时设为 30 分钟以支持较大的文件。
+
+`npm run build`、14 项前端单元测试、27 项 Rust 测试和受影响的 3 项浏览器回归通过。真实数据测试确认 UMAP、分类、年龄、单基因表达读取及缓存复用。Windows 桌面验证通过真实 IPC 打开缓存文件，读取 116,313 个 UMAP 点位，确认示例被识别为应用管理的缓存。截图位于 `test-results/desktop/covid19-lung.png`。1080 × 720 下日夜模式的三个示例均完整可见。
+
 ## ppBrowser 页面改版
 
 按后续反馈精简首页：取消首页顶栏、状态栏、词义页脚与介绍段落。标识改为小写 p 形细胞膜与浅绿细胞核，保留钴蓝配色。页面称为“细胞探索”，工具统一称为 Lasso。

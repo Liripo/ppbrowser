@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { NavLink } from "react-router-dom";
 import {
   ArrowRight, ArrowUpRight, Download, File, FileInput, FolderOpen,
-  Layers2, Loader2, ScatterChart,
+  Layers2, Loader2, RefreshCw, ScatterChart,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { desktop } from "@/lib/api";
-import { number } from "@/lib/data";
+import { filePathLabel, number } from "@/lib/data";
 import { exampleProgressLabel, publicExamples, type PublicExample } from "@/lib/example";
 import { routePaths } from "@/lib/routes";
 import { useHomeDrop } from "@/hooks/use-home-drop";
@@ -29,15 +29,6 @@ function openedLabel(date: Date, now: number) {
   if (Math.abs(minutes) < 1_440) return relativeTime.format(Math.trunc(minutes / 60), "hour");
   if (Math.abs(minutes) < 10_080) return relativeTime.format(Math.trunc(minutes / 1_440), "day");
   return dateLabel.format(date);
-}
-
-function filePathLabel(path: string) {
-  const prefix = "\\\\?\\";
-  if (!path.startsWith(prefix)) return path;
-
-  const suffix = path.slice(prefix.length);
-  if (/^UNC\\/i.test(suffix)) return "\\\\" + suffix.slice(4);
-  return /^[a-z]:\\/i.test(suffix) ? suffix : path;
 }
 
 function RecentFileButton({ file, w }: { file: Recent; w: Workspace }) {
@@ -145,11 +136,18 @@ function RecentFileButton({ file, w }: { file: Recent; w: Workspace }) {
 
 function HomeExample({ example, w }: { example: PublicExample; w: Workspace }) {
   const busy = w.exampleBusy && w.activeExample === example.id;
-  const ready = w.exampleReady[example.id];
-  const downloading = busy && !ready && w.exampleProgress?.status !== "ready";
+  const cache = desktop ? w.exampleCache[example.id] ?? "checking" : "missing";
+  const actions = {
+    ready: { text: "打开示例", name: `打开 ${example.shortName} 示例`, Icon: FolderOpen },
+    missing: { text: "下载并打开", name: `下载并打开 ${example.shortName} 示例`, Icon: Download },
+    failed: { text: "重试检查", name: `重试检查 ${example.shortName} 示例缓存`, Icon: RefreshCw },
+  };
+  const action = cache === "checking" ? null : actions[cache];
+  const downloading = busy && w.exampleProgress?.status === "downloading";
+  const preparing = downloading || (busy && cache === "missing" && w.exampleProgress?.status !== "ready");
   const spatial = example.id === "visium";
+  const cellUnit = spatial ? "点位" : example.id === "covid19-lung" ? "细胞核" : "细胞";
   const Icon = spatial ? Layers2 : ScatterChart;
-  const ActionIcon = downloading ? Loader2 : ready ? FolderOpen : Download;
   const percent = Math.min(100, Math.round((w.exampleProgress?.received ?? 0) / (w.exampleProgress?.total || example.bytes) * 100));
   return (
     <article className="home-example" aria-label={`${example.shortName} ${spatial ? "空间" : "细胞"}数据示例`}>
@@ -161,7 +159,7 @@ function HomeExample({ example, w }: { example: PublicExample; w: Workspace }) {
         <p>{example.description}</p>
       </div>
       <div className="home-example-stats">
-        <p className="home-example-count"><strong>{number(example.cells)}</strong> 个{spatial ? "点位" : "细胞"}</p>
+        <p className="home-example-count"><strong>{number(example.cells)}</strong> 个{cellUnit}</p>
         <p>{number(example.genes)} 个基因 · {downloadSize.format(example.bytes / 1_000_000)}</p>
       </div>
       <div className="home-example-source">
@@ -169,19 +167,22 @@ function HomeExample({ example, w }: { example: PublicExample; w: Workspace }) {
         <a href={example.dataUrl} target="_blank" rel="noreferrer">数据说明<ArrowUpRight size={13} aria-hidden="true" /></a>
         <a href={example.licenseUrl} target="_blank" rel="noreferrer">数据许可 · CC BY 4.0<ArrowUpRight size={13} aria-hidden="true" /></a>
       </div>
-      <div className="home-example-actions">
-        <Button
-          variant={ready ? "secondary" : "outline"}
+      <div className="home-example-actions" aria-busy={cache === "checking" || undefined}>
+        {action && <Button
+          variant={cache === "ready" ? "secondary" : "outline"}
           size="sm"
           disabled={w.fileBusy}
-          onClick={() => void w.openExample(example.target, example.id)}
+          onClick={() => {
+            if (cache === "failed") w.checkExampleCache(example.id);
+            else void w.openExample(example.target, example.id);
+          }}
           aria-busy={busy}
-          aria-label={`${ready ? "打开" : "下载并打开"} ${example.shortName} 示例`}
+          aria-label={action.name}
         >
-          <ActionIcon className={downloading ? "animate-spin" : undefined} aria-hidden="true" />
-          {downloading ? exampleProgressLabel(w.exampleProgress) : ready ? "打开示例" : "下载并打开"}
-        </Button>
-        {downloading && (
+          {preparing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <action.Icon aria-hidden="true" />}
+          {preparing ? exampleProgressLabel(w.exampleProgress) : action.text}
+        </Button>}
+        {action && downloading && (
           <div className="example-progress" role="progressbar" aria-label={`${example.shortName} 示例下载进度`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
             <span style={{ width: `${percent}%` }} />
           </div>
@@ -192,7 +193,7 @@ function HomeExample({ example, w }: { example: PublicExample; w: Workspace }) {
 }
 
 export function Home({ w }: { w: Workspace }) {
-  const [tab, setTab] = useState<"recent" | "demo">(() => w.recent.length > 0 ? "recent" : "demo");
+  const [tab, setTab] = useState<"recent" | "demo">("demo");
   const drop = useHomeDrop(w);
   const now = Date.now();
 
