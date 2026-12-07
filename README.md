@@ -1,5 +1,7 @@
 # ppBrowser
 
+https://github.com/user-attachments/assets/22080ddf-adad-43fd-abea-ccc2f2a61906
+
 ## 安装
 
 打开 [GitHub Releases](https://github.com/Liripo/ppbrowser/releases)。
